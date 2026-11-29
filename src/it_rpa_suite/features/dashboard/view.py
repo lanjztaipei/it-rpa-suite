@@ -95,14 +95,19 @@ class DashboardView(ttk.Frame):
         return scale(value, self.sf)
 
     def _build_main_content(self) -> None:
-        content = ttk.Frame(
+        wrapper = ttk.Frame(
             self,
             style="Content.TFrame",
-            padding=(self.s(30), self.s(24), self.s(30), self.s(28)),
+            padding=(self.s(30), self.s(24)),
         )
-        content.grid(row=0, column=0, sticky="nsew")
+        wrapper.grid(row=0, column=0, sticky="nsew")
+        wrapper.columnconfigure(0, weight=1)
+        wrapper.rowconfigure(0, weight=1)
+        self._wrapper = wrapper
+
+        content = ttk.Frame(wrapper, style="Content.TFrame")
+        content.grid(row=0, column=0, sticky="ew")
         content.columnconfigure(0, weight=1)
-        content.rowconfigure(2, weight=1)
 
         self._build_header(content)
         self._build_statistics(content)
@@ -112,6 +117,7 @@ class DashboardView(ttk.Frame):
         header = ttk.Frame(parent, style="Content.TFrame")
         header.grid(row=0, column=0, sticky="ew", pady=(0, self.s(22)))
         header.columnconfigure(0, weight=1)
+        self._header_frame = header
 
         box = ttk.Frame(header, style="Content.TFrame")
         box.grid(row=0, column=0)
@@ -122,6 +128,7 @@ class DashboardView(ttk.Frame):
     def _build_statistics(self, parent: ttk.Frame) -> None:
         section = ttk.Frame(parent, style="Content.TFrame")
         section.grid(row=1, column=0, sticky="ew", pady=(0, self.s(22)))
+        self._stats_section = section
         total_cols = len(self.STATISTICS)
         ttk.Label(section, text="效率統計", style="SectionTitle.TLabel").grid(
             row=0, column=0, columnspan=total_cols, sticky="w", pady=(0, self.s(12))
@@ -228,12 +235,6 @@ class DashboardView(ttk.Frame):
 
         self._feature_section = section
         self._feature_groups: list[_FeatureGroupWidgets] = []
-        self._feature_section_title = ttk.Label(
-            section, text="常用功能", style="SectionTitle.TLabel"
-        )
-        self._feature_section_title.grid(
-            row=0, column=0, columnspan=3, sticky="w", pady=(0, self.s(12))
-        )
 
         card_pady = self.s(5)
         for column, (title, features) in enumerate(self.FEATURE_GROUPS):
@@ -262,7 +263,7 @@ class DashboardView(ttk.Frame):
             self._current_viewport_height = self._target_viewport_height
             for group in self._feature_groups:
                 group.canvas.configure(height=self._current_viewport_height)
-        section.bind("<Configure>", self._on_feature_section_configure, add="+")
+        self._wrapper.bind("<Configure>", self._on_wrapper_configure, add="+")
         self.after_idle(self._refresh_all_feature_groups)
 
     def _sync_target_viewport_height(self) -> None:
@@ -309,7 +310,7 @@ class DashboardView(ttk.Frame):
             highlightthickness=1,
         )
         frame.grid(
-            row=1,
+            row=0,
             column=column,
             sticky="nsew",
             padx=(
@@ -397,17 +398,20 @@ class DashboardView(ttk.Frame):
         for group in self._feature_groups:
             self._update_group_scroll_region(group)
 
-    def _on_feature_section_configure(self, event: Any) -> None:
+    def _on_wrapper_configure(self, event: Any) -> None:
         if not self._feature_groups:
             return
-        section_height = getattr(event, "height", 0)
-        if section_height <= 1:
+        wrapper_height = getattr(event, "height", 0)
+        if wrapper_height <= 1:
             return
         try:
             first_group = self._feature_groups[0]
             chrome_height = (
-                self._feature_section_title.winfo_reqheight()
-                + self.s(12)
+                self.s(24) * 2
+                + self._header_frame.winfo_reqheight()
+                + self.s(22)
+                + self._stats_section.winfo_reqheight()
+                + self.s(22)
                 + 2
                 + first_group.title_label.winfo_reqheight()
                 + self.s(12)
@@ -417,7 +421,7 @@ class DashboardView(ttk.Frame):
         except tk.TclError:
             return
 
-        available_viewport = section_height - chrome_height
+        available_viewport = wrapper_height - chrome_height
         desired_height = min(
             self._target_viewport_height,
             max(self._min_viewport_height, available_viewport),
