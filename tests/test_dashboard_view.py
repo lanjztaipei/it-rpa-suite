@@ -113,11 +113,11 @@ def test_dashboard_all_three_groups_activate_scrollbar_when_overflowing(
     view.pack(fill="both", expand=True)
     tk_root.update()
 
-    # Dark mode scrollbar uses sidebar thumb colors on surface_soft track.
+    # Scrollbar aligns with TicketHelperView card list styling across themes.
     for group in view._feature_groups:
         assert group.scrollbar.cget("background") == theme.colors["surface_soft"]
-        assert group.scrollbar.thumb_color == "#46556D"
-        assert group.scrollbar.thumb_hover_color == "#70819B"
+        assert group.scrollbar.thumb_color == theme.colors["border"]
+        assert group.scrollbar.thumb_hover_color == theme.colors["text_muted"]
 
     # Add extra cards into Groups 1 and 2 to verify all 3 groups share auto-scrollbar behavior.
     for group in view._feature_groups[1:]:
