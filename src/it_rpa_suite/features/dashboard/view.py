@@ -299,14 +299,13 @@ class DashboardView(ttk.Frame):
         self, parent: ttk.Frame, title: str, column: int
     ) -> _FeatureGroupWidgets:
         surface_soft = self.colors["surface_soft"]
-        is_dark = bool(getattr(self.app, "is_dark_mode", False))
-        thumb_color = "#46556D" if is_dark else self.colors["text_muted"]
-        thumb_hover_color = "#70819B" if is_dark else self.colors["text_secondary"]
+        border_color = self.colors["border"]
+        muted_color = self.colors["text_muted"]
 
         frame = tk.Frame(
             parent,
             background=surface_soft,
-            highlightbackground=self.colors["border"],
+            highlightbackground=border_color,
             highlightthickness=1,
         )
         frame.grid(
@@ -351,11 +350,11 @@ class DashboardView(ttk.Frame):
         scrollbar = ModernScrollbar(
             scroll_container,
             command=canvas.yview,
-            width=self.s(10),
+            width=self.s(7),
             track_color=surface_soft,
-            thumb_color=thumb_color,
-            thumb_hover_color=thumb_hover_color,
-            min_thumb_height=self.s(40),
+            thumb_color=border_color,
+            thumb_hover_color=muted_color,
+            min_thumb_height=self.s(32),
         )
         scrollbar.grid(
             row=0,
