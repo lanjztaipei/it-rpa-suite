@@ -2,14 +2,14 @@
 
 Assumes ITRPASuite.exe is already open on the "員工離職清點" screen:
 1. Clicks "執行離職清點".
-2. Waits 8 seconds (configurable via --delay).
+2. Waits 6 seconds (configurable via --delay).
 3. Spawns the mock incoming call window directly in the background (without
    clicking ITRPASuite.exe UI or stealing focus from Edge) so CallerIdMonitor
    detects it automatically.
 
 Usage:
     uv run python scripts/demo_offboarding_call.py
-    uv run python scripts/demo_offboarding_call.py --delay 8 --ext 50211
+    uv run python scripts/demo_offboarding_call.py --delay 6 --ext 50211
 """
 
 from __future__ import annotations
@@ -254,7 +254,7 @@ def run_demo(
     print("[CLICK] 執行離職清點")
     click_point(x, y, move_duration=move_duration)
 
-    # 2. 等待指定秒數（預設 8 秒）
+    # 2. 等待指定秒數（預設 6 秒）
     print(f"[WAIT] 等待 {delay:.1f} 秒後於後台觸發模擬來電（過程中可按 F12 隨時中止）...")
     _sleep_interruptible(delay)
 
@@ -265,13 +265,13 @@ def run_demo(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Click '執行離職清點', wait 8 seconds, then trigger a mock incoming call in the background."
+        description="Click '執行離職清點', wait 6 seconds, then trigger a mock incoming call in the background."
     )
     parser.add_argument(
         "--delay",
         type=float,
-        default=8.0,
-        help="Seconds to wait after clicking '執行離職清點' (default: 8.0)",
+        default=6.0,
+        help="Seconds to wait after clicking '執行離職清點' (default: 6.0)",
     )
     parser.add_argument(
         "--ext",
