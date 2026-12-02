@@ -12,7 +12,7 @@
 
 2. 由 SQLite 效益儀表板追蹤執行紀錄，每人節省 20+ 小時工時／月
 
-## 系統架構圖與技術棧
+## 系統架構圖
 
 嚴格採用 **View / Service / Adapter** 分層設計，搭配 **執行緒與子行程隔離架構**，兼顧 GUI 流暢度、Playwright 執行緒親和性與外掛擴充彈性。**內建離線沙盒，可 100% 完整體驗**。
 
@@ -47,11 +47,11 @@ flowchart LR
 
 ## 介面與實機展示
 
-**1. 全介面導覽展示（淺色／深色雙主題）**
+### 1. 全介面導覽展示（淺色／深色雙主題）
 
 https://github.com/user-attachments/assets/f0f72952-9f7d-412a-baa2-2933ff3c80fe
 
-**2. 部分功能展示：跨系統網頁操作(慢動作) + 中途背景來電識別 + 自動郵件撰寫**
+### 2. 部分功能展示：跨系統網頁操作(慢動作) + 中途背景來電識別 + 自動郵件撰寫**
 
 https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
@@ -67,7 +67,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-## 功能模組詳解(未核對)
+## 功能模組(未核對)
 
 > 以下依業務場景完整收納自動化實作與 UX 細節。
 
@@ -181,7 +181,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-## 關鍵工程與資安設計(未核對)
+## 關鍵工程設計(未核對)
 
 > 以下收納本專案在併發控制、自我更新、企業資安、容錯相容與桌面 UI 工程上的實作細節。
 
@@ -267,7 +267,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-## 專案演進與團隊落地
+## 專案演進過程
 
 本專案並非單純的展示品，而是源於真實企業 IT 現場需求，由我利用空閒時間自發打造，從個人自動化腳本一路演進為跨廠區團隊生產力工具，並完成去敏化與工程化升級的實戰專案：
 
@@ -313,6 +313,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 - **成果**：免連內網即可 100% 端對端驗證，並加入現代化品質與 CI 門檻。
 
 </details>
+&nbsp;
 
 **潛在擴展方向與技術展望**
 
