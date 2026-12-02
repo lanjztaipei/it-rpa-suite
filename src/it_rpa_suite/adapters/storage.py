@@ -32,7 +32,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "incident_ticket": 3.0,
         "routine_ticket": 3.0,
         "caller_lookup": 2.0,
-        "overdue_borrow_notify": 5.0,
+        "overdue_borrow_notify": 20.0,
     },
 }
 

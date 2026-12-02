@@ -1,451 +1,462 @@
-# IT RPA Suite (IT 自動化助手)
+# IT RPA Suite (企業 IT 維運自動化套件)
 
 [![CI](https://github.com/lanjztaipei/it-rpa-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/lanjztaipei/it-rpa-suite/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Ruff](https://img.shields.io/badge/code%20style-ruff-261230?logo=ruff&logoColor=white)
-![Mypy](https://img.shields.io/badge/type%20check-mypy-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-Windows GUI 桌面應用程式，將企業 IT 的繁瑣日常維運，轉化為高效率的自動化流程。
+**Code-First Attended RPA Suite (GUI)** : 在不改動企業原有系統的前提下，串聯公司多個網頁系統、windows 桌面通訊軟體、Excel 報表與 Outlook 郵件，將高重複、易出錯的人工作業轉化為高效率的自動化流程。
 
-由個人從零開始逐步迭代，最後導入 3 個廠區 8 位同事使用，每人每月至少節省 20 小時，並大幅減少出錯機會。
+### 實務落地與量化成效
 
----
+1. 個人從零開始迭代，演進 6 個大版本，導入 3 個廠區，共 8 位同事的日常實務使用。
 
-## 系統架構與核心技術
+2. 由 SQLite 效益儀表板追蹤執行紀錄，每人節省 20+ 小時工時／月
 
-專案採分層模組化（View / Service / Adapter）搭配執行緒與子行程隔離架構，兼顧畫面流暢、自動化穩定與外掛擴充彈性：
+### 系統架構圖與技術棧
+
+嚴格採用 **View / Service / Adapter** 分層設計，搭配 **執行緒與子行程隔離架構**，兼顧 GUI 流暢度、Playwright 執行緒親和性與外掛擴充彈性。**內建離線沙盒，可 100% 完整體驗**。
 
 ```mermaid
 flowchart LR
     UI["Tkinter GUI (主執行緒)"]
-    Worker["自動化佇列 (FIFO 單執行緒)"]
-    Caller["來電監聽 (pywinauto)"]
-    Toolbox["自訂工具箱 (獨立子行程)"]
-    Svc["Business Services (IT 維運)"]
-    Adapters["Adapters (DPAPI / SQLite / outlook / excel)"]
+    Worker["AutomationWorker (FIFO 單執行緒佇列)"]
+    Caller["CallerIdMonitor (pywinauto 背景執行緒)"]
+    UpdChk["UpdateChecker (背景檢查執行緒)"]
+    Toolbox["Toolbox (獨立子行程 + tool_sdk)"]
+    Svc["Business Services (IT 維運模組)"]
+    Adapters["Adapters (DPAPI / SQLite / Excel / Mailer / Logger)"]
     Portals["企業系統 / 離線沙盒"]
 
-    UI <-->|"Future / after()"| Worker
+    UI <-->|"Future + after() 輪詢"| Worker
+    UI <-->|"啟閉開關 / after(0) Toast"| Caller
+    UI <-->|"非破壞性檢查 / 觸發 Updater"| UpdChk
     UI -->|"Popen + Env 注入"| Toolbox
-    UI <-->|"啟閉 / after(0) 來電通知"| Caller
-    UI -.->|"設定 / KPI"| Adapters
+    UI -.->|"設定 / KPI / 憑證"| Adapters
 
     Worker -->|"共用 BrowserSession"| Svc
     Svc --> Adapters
-    Svc -->|"Playwright"| Portals
+    Svc -->|"Playwright Sync"| Portals
     Toolbox -.->|"共用 DPAPI 憑證"| Adapters
-    Toolbox -->|"獨立自動化流程"| Portals
-    Caller -->|"Directory API"| Portals
+    Toolbox -->|"Playwright Sync / Async Pool"| Portals
+    Caller -->|"Directory REST API"| Portals
 ```
 
-- **UI/UX 體驗**：以 Tkinter / ttk 打造現代化極簡介面，支援自適應縮放與深淺色主題切換。
-- **憑證與資料保護**：帳密透過 Windows DPAPI 綁定本機帳號加密保存；設定檔採用原子寫入防止寫入毀損。
-- **快速發佈與更新**：結合 GitHub 自動化品質檢查、開發者一鍵發佈流程與使用者一鍵更新機制。
-- **離線沙盒驗證**：內建本機 Mock HTTP Server 完整模擬企業系統，免連內網即可體驗與執行 E2E 測試。
+**技術棧**：Python、Playwright (Sync / Async)、Tkinter / ttk、pywinauto、pywin32 (DPAPI / Outlook COM)、openpyxl、SQLite、PyInstaller、Pytest / Ruff / Mypy、uv + GitHub Actions CI
 
 ---
 
-## 1. 專案概述
+## 介面與實機展示
 
-在大型企業中，IT 日常維運常面臨以下挑戰：
+### 1. 全介面導覽展示 + 更新流程（淺色／深色雙主題）
 
-1. **系統破碎、資訊孤島**：需頻繁切換於資產管理系統、人事異動系統、企業電話簿、電信分機系統、網路存取控制系統（NAC）與 IT 服務台等多種系統與通訊軟體之間。許多流程需在 3 至 5 個系統之間切換，中間還需穿插各種電話與郵件。
-2. **重複性高且易生人為失誤**：充斥大量制式化規則，人工操作耗時、耗神，且偶有誤植又要額外補救。
-3. **缺乏量化追蹤與績效可視化**：大量操作往往成為「隱形成本」，無法直觀向上級主管證明人力價值。
-
-**IT RPA Suite** 正是上述痛點的整合式解決方案，在不改動既有系統的前提下，實現端到端業務流程自動化。
+### 2. 部分功能展示：跨系統自動化並行背景來電識別（慢動作模式）
 
 ---
 
-## 2. 里程碑功能
+## 專案背景（企業 IT 現場痛點）
 
-### 2.1 專案的起源：設備借用、歸還與保管人反查
+在大型多廠區企業中，IT 日常維運長期面臨三大結構性瓶頸：
 
-- **特點**：最簡單、最基礎，是每次改版最先開始實作的部分，做完後能迅速推廣到其他模組。
-- **背景**：
-  - 傳統手動需逐一輸入工號、資產編號，且必須為桌機／筆電手動維護電腦名稱、選取網路模式、確認端點資安防護狀態。
-  - 維修設備需要打電話給保管人時，要先用資產編號找到保管人工號，再去企業電話簿系統找該員工分機。
-  - 最繁瑣的是歸還作業：同仁將設備還回 IT 櫃檯時往往未告知保管人工號，工程師需先到資產查詢系統用資產編號查詢，再點進新分頁明細查出原保管人工號，最後再去歸還頁面輸入工號才能勾選該筆設備進行入庫。
-- **解決方案**：
-  1. **多系統合併**：使用者僅需輸入必要資訊後，程式即自動判斷並執行對應的自動化任務，融合了多個原本分開的操作情境，包含**短期借用**、**專案借用**與**歸還／保管人反查**。
-  2. **即時輸入判斷**：根據資產編號的首碼（`1` 桌機、`2` 螢幕、`3` 筆電），即時判斷設備類型與需自動帶入的資安欄位設定。
-  3. **防呆處理**：在送交瀏覽器執行前事先確保輸入格式正確，並在出現錯誤時給予明確提示（如資產編號格式錯誤、單號缺漏或重複輸入）。
-  4. **人工再次確認**：自動化任務完成後，會停留在送出前的確認畫面（`manual_confirmation`），並保留必要資訊頁面方便使用者最後檢查。
-- **細節**：
-  1. **輸入流暢性**：單筆借用／歸還／找人只需要用到數字鍵與 Enter 鍵，單手就能完成所有操作，不再需要硬性輸入 `IT-` 或 `EMP` 前綴（系統會自動正規化補齊，例如 `300001` 自動轉為 `IT-300001`、`101` 自動轉為 `EMP101`），也不需要使用 Tab 鍵切換欄位。
-  2. **多筆資產編號**：考慮到連續的資產編號輸入需求，只要在資產編號輸入框按 Enter 加入，就能連續輸入多筆設備。同時每次輸入會產生排版良好的膠囊標籤（`BubbleList`），讓使用者清楚掌握已加入的清單並可隨時點擊移除。
-  3. **驚嘆號提示**：滑鼠懸浮在區塊標題旁的 `!` 圖示上，會即時顯示欄位規則與鍵盤操作提示。
-  4. **低心智負荷**：在完成反查保管人等過渡性新分頁（`target="_blank"`）擷取後，系統會自動關閉過渡分頁，僅保留最終工作頁面，減少不必要的視窗占用。
+1. **系統破碎、資訊孤島**：一項日常任務往往須在資產管理、人事異動、企業電話簿、電信分機、網路存取控制等3～5 套老舊系統間來回切換，中間若有未知來電則更顯混亂。
+2. **容錯率低、時間浪費**：規則高度制式化，尤其新人到職（ex: 週二上午）與離職高峰（ex: 週五下午）要面臨排隊與情緒壓力，不但容易發生失誤，也浪費所有人的時間。
+3. **績效失真、隱形成本**：開立服務台工單步驟繁瑣導致同仁無意願逐筆記錄，團隊真實工作負載無法量化，主管難以從數據看見人力投入的效果與缺口，多次開會宣導仍無效果。
 
 ---
 
-### 2.2 鉤子功能（Hook Feature）：新人到職出庫、離職全套辦理
+## 功能模組詳解(未核對)
 
-- **特點**：最好學、最實用、最吸引人的模組（離職辦理時間從 15 分鐘降至 5 分鐘）。
-- **背景**：
-  - 新人到職時，需在資產系統上出庫設備，除了電腦主機外，還需手動新增滑鼠、耳機、網路線、鍵盤、IP 話機，並刪除系統預設產生的多餘配件項目（如預設背包、電腦鎖），操作繁瑣且容易遺漏配件。
-  - 員工離職時，需先進入人事系統查詢員工離職單號與手續清單，再到資產系統確認應繳回的設備與配件，接著再去電信系統查詢名下話機分機並辦理回收，最後撰寫格式標準的 HTML 郵件並附上人事離職查核表通報權限管理單位進行停權。
-  - 以上流程除了複雜易出錯，還有人潮集中的問題。新人集中在週二早上，離職員工集中在週五下午，尤其離職員工通常比較焦躁，急著辦完手續離開，IT 人員會面臨排隊人潮和情緒壓力。
-- **解決方案**：
-  1. **多系統合併**、**防呆處理**、**人工再次確認**：一鍵串聯資產出庫、人事離職系統、資產歸還系統與電信分機管理系統。
-  2. **動態表單與配件自動帶入**：新人入職輸入電腦資產編號時，系統會依首碼即時判斷——若為桌機（`1` 開頭）則顯示螢幕編號欄位並自動加配螢幕與 USB 鍵盤；若為筆電（`3` 開頭）則自動隱藏螢幕欄位，將原本 4 個輸入步驟精簡為 3 個，並自動清除系統預設冗餘項目、帶入標準配件與主機資安設定。
-  3. **Outlook 郵件草稿撰寫與安全預覽**：自動擷取人事離職查核表 HTML（`outerHTML`），組裝格式標準的權限停用通知信並喚起 Outlook 預覽草稿供點擊發送；若執行環境未安裝 Classic Outlook，則自動降級開啟內建的 `HTMLPreviewDialog` 視窗，提供郵件內容檢視與瀏覽器預覽。
-- **細節**：
-  1. **輸入流暢性**：全程只需要用到數字鍵、**左右方向鍵**（切換單選題）與 Enter 鍵，單手就能完成所有操作，**不需要滑鼠點擊**、不需要硬性輸入 `IT-` 或 `EMP` 前綴，也不需要使用 Tab 鍵切換欄位。
-  2. **平衡效率與學習門檻**：雖然新人入職和離職辦理在邏輯上也能合併在同一個表單中（例如申請單號留白時自動切換為離職辦理），但考量到此模組是吸引團隊上手的 Hook Feature，直覺易懂的雙分頁設計比極端壓縮介面更重要。
+> 以下依業務場景完整收納自動化實作與 UX 細節。
 
----
+<details>
+<summary><strong>1. [專案起源] 設備借用、歸還與保管人反查（單手鍵盤流 + 跨分頁自動清理）</strong></summary>
 
-### 2.3 加速開發與團隊賦能：腳本工具箱
+- **定位**：專案最基礎、每次大改版最先落地的核心模組，其防呆正規化與跨分頁模式隨後復用於全專案。
+- **業務痛點**：
+  - 借用設備需逐筆輸入工號與資產編號，且桌機／筆電需額外維護電腦名稱、網路模式與端點資安防護狀態。
+  - 維修需聯絡保管人時，得先查資產系統拿到工號，再到企業電話簿反查分機。
+  - 歸還最繁瑣：同仁櫃檯還機常未提供原保管人工號，工程師需先以資產編號查詢、點進新分頁明細抄出工號，再回歸還頁輸入工號勾選入庫。
+- **解決方案（`features/asset_loan/`）**：
+  1. **單表單智慧分流**：依第二欄輸入內容自動判定作業模式——留白為**歸還與保管人聯查**（限單筆）、6 位數字或 REQ-xxxxxx 為**專案借用**、其餘英數工號為**短期借用**。
+  2. **資產首碼即時判斷**：依正規化後 6 碼首碼（1 桌機、2 螢幕、3 筆電）自動判定設備類型與需帶入的資安欄位設定（電腦名稱、企業內網區、端點防護啟用）。
+  3. **事前防呆與人工覆核**：送交瀏覽器前即驗證長度、格式與重複項目；填寫完畢後刻意停留在送出前確認畫面供人工最後把關，若途中異常則保留頁面供人工接手。
+- **UX 與工程細節**：
+  - **單手鍵盤流**：單筆作業只需數字鍵與 Enter，免打 IT- 或 EMP 前綴（300001 自動補為 IT-300001、101 自動補為 EMP101），免按 Tab 切換欄位。
+  - **多筆膠囊清單**：連續輸入資產編號按 Enter 即生成可個別點擊移除的標籤膠囊，並於區塊標題旁提供 ! 懸浮提示。
+  - **自動清理過渡分頁**：完成新分頁明細擷取後自動關閉暫存分頁，僅保留最終工作頁面，降低瀏覽器雜亂度。
 
-- **背景**：有些自動化模組還在概念驗證／測試階段，或是屬於特定專案、只有少數人在使用的情境，暫時不適合直接整合進主程式核心介面中。
-- **解決方案**：
-  1. **自訂工具箱（`features/toolbox`）**：動態掃描 `tools/` 目錄下的所有獨立 `.py` 腳本與編譯好的 `.exe` 工具（自動排除 `updater` 與底層 SDK），渲染於卡片式列表，點擊即可透過非同步子程序在獨立主控台視窗啟動，並自動注入當前沙盒伺服器網址與專案根目錄環境變數。
-  2. **標準化擴充模板（`tools/tool_sdk.py`）**：提供開箱即用的共用開發套件，內建根目錄定位（`BASE_DIR`）、Windows DPAPI 憑證解密（`read_credentials`）、沙盒伺服器自動探測與啟動（`ensure_sandbox_server`）以及 Playwright Edge 瀏覽器初始化引擎（`setup_browser`），大幅降低團隊成員新增自動化工具時的重複設定工作與技術門檻。
-- **實際案例**：
-  1. **快速開發案例（電信分機自動選號與開通 `tools/ext_provision_demo.py`）**：某次公司大量人員轉移廠區工作，需要建立大量分機號碼。依靠本專案的架構與共用 SDK，僅花 30 分鐘就快速建立可用的自動化腳本——自動依廠區碼（`502`）篩選可用分機、自動跳過末兩碼重複的號碼（如跳過 `50200`、`50222`，自動選取 `50234`），並完成員工綁定與 Softphone / 實體話機 MAC 設定。原本預計需要一週才能完成的工作量，最後只花一天就完成了。
-  2. **`async_playwright` 高併發運用**：針對需同時讀取多份報表、爬取大量內部表單再回填結果的批次稽核場景，透過獨立工具箱腳本引入 `async_playwright` 非同步併發爬取，將整體執行時間縮短至原先同步版本的約 30%。
+</details>
 
----
+<details>
+<summary><strong>2. [Hook Feature] 員工入職出庫與離職全套辦理（離職 15 分鐘 → 5 分鐘｜動態表單 + Outlook 降級）</strong></summary>
 
-### 2.4 圖形化介面最受益的功能：自動化開立工單
+- **定位**：最容易吸引團隊開始使用工具的「鉤子功能（Hook Feature）」，將離職全套辦理時間由 **15 分鐘縮短至 5 分鐘**。
+- **業務痛點**：
+  - **新人到職**集中於週二上午，出庫時除了主機還須手動加配滑鼠、耳機、網路線、鍵盤、IP 話機，並逐一移除系統預設產生的冗餘項目（如背包、電腦鎖）。
+  - **員工離職**集中於週五下午且情緒通常較急迫，工程師須在排隊壓力下依序操作人事系統查核表、資產系統確認繳回設備與配件、電信系統查詢與回收分機，最後手動排版 HTML 表格信件通報權限單位停權。
+- **解決方案（`features/onboarding/`）**：
+  1. **四系統一鍵串聯**：自動串接資產出庫、人事離職系統、資產歸還與電信分機管理系統，同樣落實事前驗證、人工最終確認與失敗保留分頁。
+  2. **動態表單與配件自動帶入**：入職輸入電腦資產編號時即時偵測——桌機（1 開頭）自動展開螢幕編號欄位並加配螢幕與鍵盤；筆電（3 開頭）自動隱藏螢幕欄位，將輸入步驟由 4 步精簡為 3 步，並自動清除預設冗餘項目與帶入標準配件（滑鼠、耳機、網路線及選配 IP 話機）。
+  3. **跨系統 HTML 彙整與郵件草稿降級**：自動擷取人事離職查核表 HTML，組裝標準權限停用通知信並於背景執行緒透過 Outlook COM 建立草稿；若環境無 Classic Outlook 則自動降級開啟內建預覽視窗，支援純文字檢視與經白名單消毒後的瀏覽器完整 HTML 預覽。
+- **UX 權衡與細節**：
+  - **全程免滑鼠操作**：單手以數字鍵、**左右方向鍵**（切換 PC/NB 或 Y/N 單選）與 Enter 即可完成輸入。
+  - **刻意保留雙分頁設計**：雖然邏輯上可將入職與離職壓縮進同一張表單（例如申請單號留白即切換離職），但考量本模組是團隊上手的 Hook Feature，清楚直覺的雙分頁比極端壓縮介面更能降低初期推廣阻力。
 
-- **特點**：實務上累積節省最多時間的功能，並且大幅提升部門的帳面績效。
-- **背景**：IT 每天需處理大量重複性作業，理論上做完每件事都要在服務台系統填寫一張工單，以便讓上級掌握團隊的工作負載。但每張工單均需填寫請求人信箱、工單類型（故障需求／例行維運）、服務分類、子分類、細項、廠區位置、指派技術員、主旨與 iframe 富文本解決方案等欄位；繁瑣的填單流程造成大家缺乏意願逐筆紀錄，也導致工作效率統計失真，主管無法從數據了解團隊實際的工作狀況。
-- **解決方案**：
-  1. **模板管理系統**：支援自訂工單模板（`data/ticket_templates.json`），可為常用工單預設所有複雜欄位，支援三大分類群組（`例行事項`、`設備相關`、`申請相關`），並提供新增、編輯、複製、刪除以及上下移動排序功能。
-  2. **多選佇列與 `__` 佔位符自動聚焦機制**：使用者可一次勾選多張模板加入待執行佇列。模板的請求人信箱與主旨支援 `__` 動態佔位標記（例如 `emp__@enterprise.local`、`IT-__電腦硬體檢測`）；在批次送出前，系統會逐一彈出執行前確認對話框，自動移除第一個 `__` 標記並將輸入游標精準定位於該處，讓使用者直接鍵入工號或資產編號即可快速放行，隨後由 Playwright 自動填表並寫入 `iframe` 解決方案。
+</details>
 
----
+<details>
+<summary><strong>3. [老式系統穿透] 網路權限開通 NAC（雙層 iframe + Popup 攔截 + 單／雙網卡自動辨識）</strong></summary>
 
-## 3. 重點功能
+- **業務痛點**：企業內部 NAC 網路存取控制系統常為老式多層 `<iframe>` / frameset 架構（早期版本一度只能引入 OpenCV 圖像識別處理），且桌機（單一有線網卡）與筆電（有線 + 無線雙網卡）處理步驟不同，人工需先至資產系統查詢 MAC Address 再複製貼上逐一放行。
+- **解決方案（`features/nac_access/`）**：
+  1. **跨系統自動反查 MAC**：輸入資產編號即預覽解鎖模式（1 開頭單網卡 Wired MAC、3 開頭雙網卡 Wired + Wi-Fi MAC）；執行時自動赴資產系統擷取所有對應 MAC 並關閉暫存明細分頁。
+  2. **雙層 Frame 穿透定位**：在 NAC 主控台自動切換至左側導覽頁框搜尋 MAC，再定位右側主內容頁框檢查既有存取政策。
+  3. **彈出視窗攔截與批次授權**：透過 Playwright 攔截「變更存取權限」彈出視窗，自動選取「IT 維修放行（Repair Access）」並送出套用，一次完成單／雙網卡授權。
 
-### 3.1 背景來電即時身分識別
+</details>
 
-- **背景**：公司內部通訊軟體彈出的來電視窗僅顯示分機或簡短代號，未顯示完整部門與姓名資訊。在未知來電者的壓力下，許多人容易猶豫或漏接；即使主動打開企業電話簿網站查詢，往往查完時電話已經掛斷，還得另外回撥或等待對方重撥。
-- **解決方案**：
-  - **Windows 桌面 UI 監看**：採用 `pywinauto`（UIA backend）啟動背景 daemon 執行緒，定時輪詢桌面頂層視窗，即時辨識標題包含「來電通知」、「來電自」或「Incoming Call」關鍵字的視窗。
-  - **文字清洗與目錄反查**：從視窗控制項樹中自動擷取來電字串，正規化移除前綴並提取分機號碼或工號，隨即查詢企業目錄 API（`/api/directory`）。
-  - **無邊框置頂懸浮通知（`CallerToast`）**：將查出的來電同仁姓名、工號、部門、職稱、分機／座位與直屬主管資訊，以無邊框卡片置頂顯示於螢幕右上角，並在 8 秒後自動關閉，不搶奪使用者當前的鍵盤焦點。
-  - **功能開關與模擬測試**：使用者可隨時透過側邊欄或首頁的切換開關（`ToggleSwitch`）啟閉背景監看，並內建「📞 觸發模擬來電」按鈕，可在離線環境一鍵產生模擬來電視窗驗證完整識別流程。
+<details>
+<summary><strong>4. [合規與報表] 批量信件通知（下載攔截 + 純 openpyxl 輕量解析 + BCC 防紀錄外洩）</strong></summary>
 
----
+- **定位**：實務上**單次節省最多時間**的功能，並透過強制密件副本（BCC）保護同仁隱私。
+- **業務痛點**：定期追蹤短期借用逾期設備（> 3 天）時，須手動登入報表中心匯出 Excel、逐欄篩選所在廠區、筆電類別與借用用途並去重，最後貼入 Outlook 寄送催還信；不僅耗時，也容易漏寄或**誤將名單填入收件人（To）／副本（CC）而洩漏同仁借用紀錄**。
+- **解決方案（`features/batch_notify/` + `adapters/excel.py`）**：
+  1. **廠區持久化記憶**：透過下拉選單選擇廠區（6 個廠區選項）後自動寫入 `data/settings.json`，下次開啟免重複選取。
+  2. **自動化報表下載與檔案鎖定防護**：透過 Playwright 攔截報表中心匯出的 .xlsx 並存至 `data/downloads/`；覆蓋舊檔前若偵測到檔案正被 Excel 開啟（權限鎖定錯誤），立即給出明確指引。
+  3. **純 openpyxl 輕量解析引擎**：刻意不引入龐大的 pandas，以唯讀串流模式讀取並於結束時強制關閉檔案 handle 防 Windows 鎖檔；檢核必要工作表與欄位完整性後，篩選符合條件之 Email 並大小寫無關去重。
+  4. **強制 BCC 密件副本草稿與擴充版面**：自動建立安全 HTML 轉義的 **BCC** 催還草稿（支援 Outlook COM 與內建預覽降級），並記入 SQLite KPI。UI 採 1×3 宣告式卡片規格，已預留「端點防毒合規提醒」與「設備保固即將到期」擴充位。
 
-### 3.2 Playwright 專屬執行緒與序列化任務佇列
+</details>
 
-- **背景**：若每次執行自動化功能都要重新啟動瀏覽器並重新登入各系統，不僅等待時間長，視窗反覆開關也會嚴重干擾日常作業；此外，Playwright Sync API 與底層 greenlet 綁定單一作業系統執行緒，若從不同執行緒直接呼叫會引發執行緒親和性錯誤，而在 Tkinter 主執行緒執行則會造成 GUI 凍結。
-- **解決方案**：
-  1. **專屬執行緒與瀏覽器延遲啟動（Lazy Initialization）**：建立常駐的 `AutomationWorker` 專屬背景執行緒，啟動應用程式時 GUI 可瞬間開啟，直到使用者送出第一個自動化任務時才延遲啟動 Microsoft Edge 並維持同一個 `BrowserSession`。各功能模組共用既有的瀏覽器與登入狀態，關閉程式時再統一排空佇列並釋放資源。
-  2. **FIFO 序列化任務佇列**：所有瀏覽器任務透過先進先出的 `queue.Queue` 依序執行，並由 `_check_thread()` 強制驗證執行緒親和性，避免多個功能同時操作相同的 Browser、Context、Page 或登入狀態。
-  3. **非同步結果回傳**：自動化任務透過 `concurrent.futures.Future` 非同步追蹤，Tkinter 介面透過 `after()` 輪詢完成狀態並顯示動態進度提示，任務完成後再將結構化的 `ServiceResult` 或例外安全回傳給 UI 主執行緒。
+<details>
+<summary><strong>5. [累積省時最多] IT 服務台批量開單（模板管理 + <code>OO</code> 佔位符游標精準聚焦）</strong></summary>
 
----
+- **定位**：實務上**累積節省最多時間**的功能，大幅改善團隊工時統計失真問題並提升部門帳面績效，讓主管從客觀數據看見團隊真實負載。
+- **業務痛點**：每件日常維運理論上皆須於服務台開立工單，但每張單都需填寫請求人信箱、類型（故障需求／例行作業）、分類、子分類、細項、廠區、指派技術員、主旨與 `<iframe>` 富文本解決方案，繁瑣到同仁不願逐筆紀錄。
+- **解決方案（`features/ticket_helper/`）**：
+  1. **模板庫管理**：資料持久化於 `data/ticket_templates.json`（首次啟動自預設模板植入，原子寫入並具舊分類別名相容），支援三大分組（例行事項、設備相關、申請相關）以及新增、編輯、複製、刪除與上下排序。
+  2. **多選批次佇列與 `OO` 佔位符機制**：可一次勾選多張模板送入佇列。請求人信箱或主旨支援 `OO` 動態標記（如 empOO@enterprise.local、IT-OO電腦硬體檢測）；批次送出前逐張彈出確認對話框，自動移除第一個 `OO` 並將輸入游標精準定位於該索引，工程師只需直接鍵入工號或資產編號按 Enter 即可放行，隨後由 Playwright 自動填入所有下拉選單與 `<iframe>` 富文本解決方案。
 
-### 3.3 內建 Mock Server
+</details>
 
-- **背景**：在本地開發、自動化測試或專案展示時，執行環境無法（也不應）連線至企業內部真實生產網路。
-- **解決方案**：
-  1. `src/it_rpa_suite/mock_server/` 實作了內建的多執行緒本機 HTTP 伺服器（`MockEnterpriseServer`），主程式啟動時會在背景自動掛載於 `http://127.0.0.1:8000`（若連接埠被佔用，會透過 `SO_EXCLUSIVEADDRUSE` 自動於 `8000..8020` 尋找可用埠號）。
-  2. 完整模擬本專案自動化流程所需的 8 大企業系統端點——包含**資產出庫**（`/portal/assets/issue`）、**資產歸還**（`/portal/assets/return`）、**資產查詢與新分頁明細**（`/portal/assets/search`、`/portal/assets/detail`）、**企業員工電話簿與 API**（`/portal/directory`、`/api/directory`）、**人事離職系統**（`/portal/hr/offboarding`）、**電信分機管理**（`/portal/telecom/extensions`）、**NAC 雙層 iframe 網路控制台**（`/network/console`）與 **IT 服務台工單系統**（`/servicedesk/new`），使所有自動化流程皆可在離線環境中 100% 端對端獨立運作與驗證。
+<details>
+<summary><strong>6. [桌面 UIA 監聽] 背景來電即時身分識別（pywinauto + 防連發去重 + 無焦點懸浮通知）</strong></summary>
 
----
+- **業務痛點**：內部通訊軟體來電彈窗僅顯示分機或簡短代號，工程師在未知來電者身分下容易猶豫漏接；若臨時開網頁查電話簿，往往還沒查到電話就掛斷了。
+- **解決方案（`features/caller_id/monitor.py`）**：
+  1. **Windows 桌面 UIA 監看與防連發去重**：背景 daemon 執行緒透過 pywinauto（UIA backend）每 0.75 秒掃描桌面頂層視窗，偵測標題含 Incoming Call、來電通知、來電自 之視窗（排除自身程式視窗避免遞迴觸發），並以視窗句柄與來電代號組合去重，避免同一通來電重複連發通知。
+  2. **多規則文字清洗與目錄 API 反查**：從視窗標題與控制項樹擷取候選文字，依序匹配括號內分機／工號、已知前綴剝除或 5 碼分機規則，即時查詢 `/api/directory` 取得員工完整資料。
+  3. **不搶焦點懸浮卡片**：安全切回 UI 主執行緒後，於螢幕右上角顯示無邊框置頂卡片（姓名、工號、部門、職稱、分機／座位與直屬主管），8 秒自動關閉且不中斷當前鍵盤輸入，同時記入來電識別 KPI。
+  4. **隨時啟閉與離線同框模擬測試**：側邊欄底部提供開關與「**📞 觸發模擬來電**」按鈕；模擬來電視窗刻意定位於螢幕**右下角**，與右上角懸浮通知卡片完美同框不遮擋。
 
-### 3.4 三階段自動更新機制
+</details>
 
-- **背景**：Windows 作業系統會鎖定正在執行的 `.exe` 與載入中的 DLL，因此應用程式無法直接覆蓋正在執行的自己。
-- **更新流程（`tools/updater/updater.py`）**：
-  1. **啟動更新**：主程式啟動獨立的 `_internal/updater.exe`，接著主程式自行關閉以釋放檔案鎖定。
-  2. **Stage 1（`UpdateStage.NEEDED`）**：`_internal/updater.exe` 檢查到有新版本後，將自身複製到應用程式根目錄的安全區（Safe Zone），並啟動安全區副本交棒（`UpdateHandoff`）。
-  3. **Stage 2（`UpdateStage.STARTED`）**：安全區副本清理舊版 `_internal/` 與主程式執行檔，安全解壓縮 `released/ITRPASuite.zip`，寫入 `data/updating_version.txt` 更新中標記後，啟動新版 `_internal/updater.exe`。
-  4. **Stage 3（`UpdateStage.IN_PROGRESS`）**：新版 `_internal/updater.exe` 將版本號正式寫入 `data/version.txt`、清除更新中標記與安全區副本，並自動將新版 `_internal/tools/tool_sdk.py` 同步至外部 `tools/tool_sdk.py`，完成整個更新閉環。
-- **細節**：
-  1. **指數／定時重試容錯（`RetryPolicy`）**：刪除舊核心、啟動交棒程序及清除安全區副本均設有重試機制，能自動等待 Windows 釋放殘留的檔案鎖定。
-  2. **原子寫入（Atomic Write）**：版本狀態檔統一寫入 `.tmp` 暫存檔並執行 `fsync()` 後，再透過 `os.replace()` 原子替換，避免斷電或異常中斷造成檔案損毀。
-  3. **防止路徑穿越（Zip Slip 防護）**：解壓縮前逐一檢查 ZIP 內所有項目的相對路徑（`_extract_zip_safely`），嚴格阻擋含 `..`、絕對路徑或磁碟機代號的惡意條目。
+<details>
+<summary><strong>7. [團隊賦能與 AI 協作] 個人自訂工具箱、標準 SDK 與高併發 Async 實戰案例</strong></summary>
 
----
+- **業務痛點**：部分自動化需求處於 POC 階段、屬一次性專案（如大規模廠區搬遷）或僅少數人使用，直接寫進主程式會讓核心介面臃腫且拉長發佈週期。
+- **解決方案（`features/toolbox/` + `tools/`）**：
+  1. **動態掃描與隔離執行**：遞迴掃描 `tools/` 目錄下的 .py 與 .exe（自動排除更新器、SDK、範本與快取目錄），點擊即於獨立終端視窗啟動，並自動注入沙盒網址與專案根目錄環境變數。
+  2. **共用標準 SDK（`tools/tool_sdk.py`）**：內建根目錄與下載目錄定位、DPAPI 憑證解密、沙盒自動探測與內嵌啟動，以及同步與非同步雙瀏覽器 Context Manager（自動回收資源並支援慢動作延遲與 TLS 設定）。
+  3. **AI-Friendly 開發範本（`tools/_tool_template.py`）**：將「SDK 匯入區」與「業務邏輯實作區」清楚切分，讓非程式背景同事也能複製範本並借助 AI 撰寫業務區程式碼快速擴充獨立腳本；主程式透過三階段更新器升級時，自動同步新版 SDK 與範本而不覆蓋使用者自訂腳本。
+- **兩個實戰內建範例**：
+  - **30 分鐘救火案例 — 電信分機自動選號與開通（`tools/ext_provision_demo.py`）**：因應大量同仁轉廠需求，依託既有 SDK 僅花 **30 分鐘**即完成自動化腳本——依廠區前綴（502）篩選可用分機、自動跳過末兩碼重複的號碼（如 50200、50222，選取 50234）並完成員工綁定與 Softphone / 實體話機 MAC 設定，將原估 **1 週**工作量壓縮至 **1 天**完成。
+  - **高併發案例 — 非同步電子表單批次稽核（`tools/async_form_audit_demo.py`）**：單次登入共享 BrowserContext、驅動 1–10 個可調式併發分頁池、跨 `<iframe>` 擷取 `<select>` 與 `<textarea>` 欄位，搭配非同步鎖保護單行終端進度條並以 openpyxl 不覆蓋原檔輸出至 `data/downloads/`，將大量表單爬取耗時縮短至同步版本的 **約 30%**。
 
-## 4. 其他功能
+</details>
 
-### 4.1 量化效益儀表板
+<details>
+<summary><strong>8. [數據驅動管理] 量化效益儀表板（SQLite 持久化統計 + 外部權重係數）</strong></summary>
 
-- **背景**：IT 維運常陷於「有做事但難以量化」的困境，主管難以看到團隊的具體成效。
-- **解決方案**：
-  1. **SQLite 持久化統計**：每當使用者成功完成一項自動化流程時，`AppStorage` 就會在 `data/app.db` 的 `feature_usage` 資料表中記錄功能代號、執行時間與月份索引（`year_month`）。
-  2. **外部權重係數配置**：系統讀取 `data/settings.json` 中的 `coefficients` 係數矩陣（初次啟動由 `assets/default_settings.json` 自動初始化），動態加權計算「上月／本月總節省分鐘數」與「上月／本月自動化開單數」，並呈現在首頁的 2 張月度對比 KPI 指標卡上。
-- **效益**：
-  1. **資料彈性應用**：只要將係數定義從「每次節省的時間」調整為「標準工時權重」，同一套統計引擎就能從追蹤自動化效益無縫轉換為追蹤團隊實際工作量。
-  2. **正向激勵**：透過並排對比上個月與本月的累積數據，讓團隊成員直觀看見自己的產出成長。
+- **業務痛點**：IT 日常維運常成為「隱形成本」，團隊「有做事卻難以量化」，主管難以從客觀數據掌握產出與自動化投資報酬率。
+- **解決方案（`features/dashboard/` + `adapters/storage.py`）**：
+  - 每次自動化流程完成（含背景來電辨識與批量報表催還）皆寫入 `data/app.db` 的使用統計資料表（具備月份查詢索引）。
+  - 透過外部化設定檔 `data/settings.json` 的權重係數矩陣（涵蓋 12 種作業係數，且升級時自動深度合併），動態加權計算「上月 vs. 本月節省分鐘數」與「上月 vs. 本月自動化開單數」並排呈現在首頁 2 張對比 KPI 卡片上，帶給團隊直觀的正向激勵。
+  - **延伸應用**：只需將係數由「每次節省時間」調整為「標準工時權重」，同一套統計引擎即可無縫從「自動化效益追蹤」切換為「團隊實際工作負載統計」。
 
----
-
-### 4.2 老式 frameset / iframe 網站：網路權限開通模組
-
-- **背景**：企業內部的網路存取控制系統（NAC）常為老式多層 `iframe` / `frameset` 架構，且針對桌機（單一有線網卡）與筆電（有線 + 無線雙網卡）有不同的開通流程，傳統人工需先去資產系統查出設備 MAC Address 再手動複製貼上。
-- **解決方案**：
-  1. **跨系統自動反查 MAC**：輸入資產編號後，介面即時預覽解鎖模式（`1` 開頭桌機為單網卡 Wired MAC、`3` 開頭筆電為雙網卡 Wired + Wi-Fi MAC）；執行時自動先赴資產系統查出對應的 MAC 清單並自動關閉查詢分頁。
-  2. **多層 Frame 穿透定位**：在 NAC 主控台自動穿透左側導覽頁框（`iframe[name='navFrame']`）輸入 MAC 搜尋，再切換至右側主內容頁框（`iframe[name='mainFrame']`）讀取既有政策狀態。
-  3. **彈出視窗攔截與批次授權**：透過 Playwright `expect_popup()` 攔截「變更存取權限」彈出視窗，自動選取「IT 維修放行（Repair Access）」並填入稽核備註，一次完成單／雙網卡開通。
-
----
-
-### 4.3 Outlook 郵件草稿與內建 HTML 預覽降級
-
-- **背景**：在員工離職查核等跨系統作業中，IT 人員需彙整人事系統的查核表、資產系統的未歸還清單與電信系統的分機狀態，人工排版成標準 HTML 表格郵件寄發給資安與權限管理團隊，既耗時又容易遺漏欄位。
-- **解決方案**：
-  1. **跨系統資料擷取與組裝**：透過 Playwright 自動從人事、資產與電信系統擷取結構化清單與表格 HTML，動態組裝出帶有醒目提示與完整查核明細的 HTML 郵件內容。
-  2. **背景執行緒 COM 自動化**：在背景執行緒透過 `pythoncom.CoInitialize()` 與 `win32com.client` 呼叫本機 Outlook 建立郵件草稿（`MailItem.Display()`），自動帶入收件人、副本與 HTML 本文供人工確認後發送。
-  3. **無縫預覽降級（Graceful Fallback）**：若執行環境未安裝 Classic Outlook 或 COM 介面無法使用，系統不會拋出錯誤中斷流程，而是自動切換為內建的 `HTMLPreviewDialog` 預覽視窗，支援檢視收件資訊與純文字排版內容，以及一鍵以預設瀏覽器開啟獨立渲染的完整 HTML 郵件預覽頁。
+</details>
 
 ---
 
-### 4.4 Windows DPAPI 本機安全憑證庫
+## 關鍵工程與資安設計(未核對)
 
-- **背景**：自動化工具需要保存使用者的企業入口網與網管系統帳密，若以明文或簡易編碼（如 Base64）儲存於本機硬碟，將帶來嚴重的憑證外洩風險。
-- **解決方案**：
-  - 本專案透過 `CredentialStore`（`adapters/credentials_dpapi.py`）採用微軟原生 **Windows DPAPI (Data Protection API)** 進行加密保護：
-    - 呼叫 `win32crypt.CryptProtectData` 由 Windows 作業系統使用當前登入者的憑證密鑰進行對稱式加密，並以原子寫入方式儲存於 `data/credentials.dat`。
-    - 加密後的密文與當前 Windows 帳戶強制綁定，即使設定檔被複製到其他電腦或由其他 Windows 帳號讀取，皆無法解密還原。
+> 以下收納本專案在併發控制、自我更新、企業資安、容錯相容與桌面 UI 工程上的實作細節。
 
----
+<details>
+<summary><strong>[併發與自癒] Playwright 雙執行架構：Sync FIFO 佇列、Session 自癒與 Async 多分頁池</strong></summary>
 
-### 4.5 一鍵打包與自動發佈
+- **為何需要專屬執行緒（`adapters/browser_worker.py`）**：
+  - Playwright Sync API 底層依賴 greenlet 並與建立它的作業系統執行緒強制綁定，跨執行緒操作會直接報錯；若跑在 Tkinter 主執行緒又會凍結 GUI。同時每次作業重開瀏覽器並重新登入會嚴重拖慢效率。
+- **主程式設計（Sync FIFO + Lazy Init + Self-Healing）**：
+  1. **延遲啟動（Lazy Initialization）**：應用程式啟動時僅開啟 AutomationWorker 背景執行緒，GUI 可瞬間開啟；直到送出第一筆任務才啟動 Microsoft Edge 並共用同一份 BrowserSession 與登入 Cookie。
+  2. **序列化佇列與親和性防線**：所有任務經 FIFO 佇列依序執行，並強制檢查執行緒 ID 親和性，杜絕多任務同時競爭瀏覽器狀態。
+  3. **斷線自癒（Self-Healing）與防干擾調校**：每次開分頁前檢查瀏覽器連線狀態——即使使用者不小心手動關閉 Edge，下一次任務也會自動重建 BrowserSession 而無需重開主程式；啟動參數刻意關閉 Edge 原生翻譯提示與下載泡泡避免元素被遮擋，並透過防重複綁定的對話框監聽器統一自動處理原生 JS 彈窗（alert / confirm / prompt）。
+  4. **非同步回傳、失敗保留與優雅關閉**：任務透過 Future 非同步追蹤並由 GUI 輪詢進度；業務執行失敗時刻意保留當前瀏覽器分頁供人工接手，免從頭重跑；程式關閉時於背景執行緒排空佇列、取消未執行任務並依序釋放瀏覽器資源。
+- **獨立工具箱設計（Async Multi-Tab Worker Pool）**：
+  - 針對高 I/O 延遲的批次表單爬取（`tools/async_form_audit_demo.py`），透過非同步瀏覽器引擎執行單次登入共享驗證 Cookie 後，以非同步佇列驅動 1–10 個分頁併發抓取，在不干擾主程式 Sync Session 的前提下最大化吞吐量。
 
-專案提供完整的自動化編譯與發佈腳本，無須手動拼湊 PyInstaller 指令：
+</details>
 
-- **一鍵發佈批次檔**：雙擊根目錄下的 `build_release.bat`，將自動呼叫 PowerShell 打包腳本。
-- **發佈腳本流程（`scripts/build_release.ps1`）**：
-  1. 檢查 `scripts/app.spec` 打包配置與 `tools/updater/updater.py` 原始碼。
-  2. 先以單一執行檔模式（`--onefile`）編譯獨立更新器 `updater.exe`。
-  3. 執行 `PyInstaller --noconfirm scripts/app.spec` 進行主程式單目錄（One-Folder）編譯，將預設設定檔（`assets/`）、更新器與 `tools/tool_sdk.py` 完整封裝至 `_internal/`。
-  4. 自動將編譯完成的 `ITRPASuite.exe` 與 `_internal/` 壓縮為 `released/ITRPASuite.zip` 標準更新包，並自動清理暫存的 `build/` 與 `dist/` 目錄。
+<details>
+<summary><strong>[維運與更新] 三階段自我更新狀態機：背景檢查、SHA-256、Staging 備份與自動回滾</strong></summary>
 
----
+- **核心難題**：Windows 會鎖定執行中的 .exe 與載入中的 DLL，應用程式無法原地覆蓋自身；且更新過程若遇網路中斷、ZIP 損毀或遭竄改，極易造成用戶端程式損毀。
+- **非破壞性前景檢查（`adapters/update_checker.py`）**：
+  - 點擊側邊欄「**檢查更新**」時，先於背景執行緒比對本機 `data/version.txt`、`data/updating_version.txt` 與更新包修改時間，回傳 6 種結構化狀態（最新版、有可用更新、缺版本紀錄、待完成更新、找不到來源或錯誤）。唯有確認需要升級且經使用者同意後，才啟動獨立更新器並關閉主程式。
+- **三階段自我更新狀態機（`tools/updater/updater.py`）**：
+  1. **Stage 1（準備交棒）**：`_internal/updater.exe` 複製自身至應用程式根目錄安全區（Safe Zone），以重試策略啟動安全區副本交棒後立即退出，解除 `_internal/` 目錄鎖定。
+  2. **Stage 2（驗證與安全切換）**：安全區副本將更新來源 ZIP 複製至本機後依序執行：
+     - **SHA-256 完整性校驗**：自動讀取同目錄 `.sha256` 校驗檔（或 `--sha256` / `IT_SUITE_UPDATE_SHA256`），以常數時間比對雜湊值。
+     - **Staging 隔離解壓與驗證**：於暫存區 `.update_staging` 執行 Zip Slip 安全解壓，並驗證 `ITRPASuite.exe` 與 `_internal/` 結構完整。
+     - **舊核心備份與自動回滾**：將舊版 `_internal/` 與 `ITRPASuite.exe` 重命名備份為 `.bak`（附帶 10 次重試等待 Windows 釋放檔案鎖，若主檔仍被鎖定會還原備份），再將 Staging 切換上位；**切換過程若發生任何例外，立即觸發自動回滾還原舊版**。
+     - 以原子寫入（寫入暫存檔＋`fsync()`＋替換）記錄 `data/updating_version.txt` 後交棒給新版 `_internal/updater.exe`。
+  3. **Stage 3（收尾與重啟）**：新版更新器原子寫入 `data/version.txt`、清理更新中標記、安全區副本與 `.bak` 備份；強制同步最新 `tools/tool_sdk.py` 與 `tools/_tool_template.py`（並僅於不存在時植入示範工具，不覆蓋同事自訂腳本）；最後清除 PyInstaller bootloader 環境變數避免子行程環境污染，以獨立背景程序自動重啟新版 `ITRPASuite.exe` 並自動關閉終端視窗。
+- **更新來源覆寫優先順序**：CLI `--source-zip` / `IT_SUITE_UPDATE_ZIP` > `data/settings.json` 中的 `update_source_zip`（免重新打包即可指向共用網路磁碟）> 預設 `released/ITRPASuite.zip`。
 
-### 4.6 自適應視窗縮放與深淺色主題
+</details>
 
-- **背景**：企業內部電腦螢幕解析度與 Windows 顯示比例差異極大，傳統固定像素的 Tkinter 介面容易在高解析度螢幕顯得過小，或在小螢幕發生版面裁切。
-- **解決方案**：
-  1. **DPI 感知與防抖動態縮放**：啟動時開啟 Windows Per-Monitor DPI Awareness，並以 `1180×760` 為基準解析度看視窗 `<Configure>` 事件；透過 180 ms 防抖機制（Debounce）與 5%（`0.05`）量化級距動態計算縮放倍率，支援 `0.75×` 至 `2.00×` 的字型與元件間距平滑重繪。
-  2. **深淺色主題即時切換**：內建淺色（Light）與深色（Dark）兩套完整色彩語意系統（`ThemeManager`），點擊側邊欄主題按鈕即可即時切換全視窗與自繪 Canvas 元件配色，並自動持久化保存於 `data/settings.json`。
+<details>
+<summary><strong>[企業資安] 縱深防禦設計：Windows DPAPI、Fail-Fast、HTML 白名單防 XSS 與 Zip Slip</strong></summary>
 
----
+1. **Windows DPAPI 本機帳號綁定憑證庫（`adapters/credentials_dpapi.py`）**：
+   - 呼叫微軟原生 DPAPI 依當前 Windows 登入者密鑰加密帳密，並以暫存檔原子替換存於 `data/credentials.dat`（更新器版本狀態檔更進一步搭配 `fsync()` 確保落盤）。即使憑證檔遭複製到他機或其他帳號，皆無法解密。
+2. **正式模式 Fail-Fast 安全隔離**：
+   - 當 `IT_SUITE_SANDBOX_MODE=false` 時，若憑證檔遺失、欄位缺漏或 DPAPI 解密失敗，主程式與外部 SDK 皆立即拋出錯誤並中止流程，絕不靜默退回內建測試帳密。
+3. **郵件 HTML 白名單消毒與暫存檔清理（`adapters/mailer.py`）**：
+   - 內建基於標準庫 HTMLParser 的安全消毒器，在生成本地瀏覽器預覽頁前嚴格套用標籤與屬性白名單，完整剝除 `<script>`、`<style>`、`<iframe>`、`<object>`、`<embed>`、所有 `on*` 事件屬性與非 http(s)/mailto/# 協議之連結，防範跨系統爬取內容引發本地 XSS；所有暫存 HTML 預覽檔皆於程式結束時自動刪除。
+4. **Outlook COM 執行緒安全與 BCC 合規防洩漏**：
+   - 背景執行緒呼叫 Outlook COM 時以成對的初始化與釋放機制確保 STA 執行緒安全；批量催還郵件強制將同仁名單填入 BCC 密件副本，杜絕誤填 To/CC 造成內部借用紀錄外洩。
+5. **更新套件雙重防護與 TLS 預設嚴格校驗**：
+   - 更新器結合 **SHA-256 校驗**與 **Zip Slip 路徑穿越防線**（逐一檢查壓縮成員，阻擋 `..`、絕對路徑與磁碟機代號）；外部工具 SDK 預設嚴格校驗 TLS 憑證，僅於內網自簽憑證環境由使用者顯式開啟 `IT_SUITE_IGNORE_HTTPS_ERRORS=true`。
 
-## 5. 專案演進與版本歷程
+</details>
 
----
+<details>
+<summary><strong>[離線測試基礎設施] 內建離線企業沙盒（MockEnterpriseServer 10+ 模擬端點與獨占埠號避讓）</strong></summary>
 
-### 版本時間線
+- **架構（`src/it_rpa_suite/mock_server/`）**：
+  - 採用獨占埠號的多執行緒 HTTP 伺服器，在 Windows 上刻意停用埠號重用並啟用獨占綁定，同時跨 IPv4 與 IPv6 探測可用埠號；預設綁定 http://127.0.0.1:8000，若被佔用則自動依序避讓至 8000–8020（最終退回系統隨機埠）並自動寫入 `IT_SUITE_SANDBOX_URL`。
+- **完整模擬的企業系統端點**：
+  - **資產管理系統**：`/portal/assets/issue`（出庫）、`/portal/assets/return`（歸還）、`/portal/assets/search`（查詢）、`/portal/assets/detail`（新分頁明細）
+  - **企業員工電話簿**：`/portal/directory`（網頁查詢）、`/api/directory`（來電識別 JSON API）
+  - **人事與電信系統**：`/portal/hr/offboarding`（離職查核表）、`/portal/telecom/extensions`（分機查詢與配發）
+  - **網路存取控制 (NAC)**：`/network/console`、`/network/nav_frame`、`/network/main_frame`、`/network/edit_popup`（完整雙層 `<iframe>` + 彈窗授權流程）
+  - **IT 服務台**：`/servicedesk/new`（支援事故與例行模式與 `<iframe>` 富文本編輯器）
+  - **報表中心**：`/portal/reports/borrow-overdue`、`/portal/reports/borrow-overdue/download`（提供 .xlsx 檔案下載）
+  - **電子表單稽核系統**：`/portal/forms/login`、`/portal/forms/view`、`/portal/forms/frame`（支援 `IT_SUITE_MOCK_FORM_DELAY_MS` 模擬伺服器延遲，預設 40 ms，用於實測非同步併發效能）
 
-- ver1：最小可行產品驗證（MVP）
-- ver2：改善使用體驗、增加迭代效率
-- ver3：實務部署、多人使用
-- ver4：模組化、工程化重構
-- ver5：轉型 GUI 與 UI/UX 現代化
+</details>
 
----
+<details>
+<summary><strong>[桌面 UI 與向後相容] Per-Monitor DPI 防抖縮放、深淺色主題、設定深度合併與封裝治理</strong></summary>
 
-### ver1：最小可行產品驗證（MVP）
+- **Per-Monitor DPI 與 180ms 防抖縮放（`app/theme.py` + `app/main_window.py`）**：
+  - 啟動前即啟用 Windows Per-Monitor DPI Awareness V2（並依 OS 版本向下相容），避免高 DPI 螢幕模糊。
+  - 以 1180×760 為基準解析度監聽視窗縮放事件，透過 **180ms 防抖（Debounce）** 與 **5% 量化級距**動態計算縮放倍率（支援 0.75×～2.00×），確保不同螢幕比例皆不裁切。
+- **語意化深淺色主題與自繪元件（`app/widgets.py`）**：
+  - 內建完整的淺色與深色語意色票，點擊側邊欄頂部太陽／月亮圖示即可即時重繪全視窗與自繪 Canvas 元件（開關按鈕、現代化捲軸、下拉選單、膠囊標籤清單、無焦點來電懸浮卡、郵件預覽與確認對話框）。
+- **多人長期升級的向後相容設計**：
+  - **設定檔深度合併（`adapters/storage.py`）**：載入設定時會將預設值與使用者既有 `data/settings.json` 深度合併（包含 12 項效益時間係數），版本升級新增設定時絕不覆蓋個人偏好。
+  - **工單模板分類別名遷移（`features/ticket_helper/service.py`）**：內建分類別名對照表，無痛相容舊版工單分類與群組名稱。
+  - **雙環境路徑隔離與冷啟動封裝最佳化（`adapters/paths.py` + `scripts/app.spec`）**：清楚切分唯讀封裝資源與可寫執行期目錄（`data/`、`tools/`）；主程式採用 `onedir` + `noarchive=True` + `upx=False` 免去啟動解壓開銷以提升冷啟動速度，並兼顧避免 UPX 破壞 DLL 簽章或觸發防毒誤報。
 
-- 耗時：3 天
-- 目標：日常重複性作業耗時、耗神、易出錯，最短時間內做出樣本以取得同事的支持。
-- 成果：
-  - 建立命令列選單，整合多項自動化流程
-  - 使用 Selenium 為主，並搭配 PyAutoGUI 處理部分無法直接控制的網頁操作
-  - 資產借用與歸還流程、新人與離職相關 IT 作業、日常例行表單流程自動化
-- 影響：
-  - 三天內完成概念驗證，證明自動化工具有潛力改善日常流程效率
-  - 獲得同事對專案方向的初步認同，但例外處理、穩定性與跨環境相容性方面仍有改進空間
-
----
-
-### ver2：改善使用體驗、增加迭代效率
-
-- 耗時：15 天
-- 目標：在快速迭代的同時，逐步提升可用性，並逐漸實際融入個人日常工作使用
-- 成果：
-  - 引入 OpenCV 圖像識別，處理部分無法直接控制的網頁操作
-  - 建立初次使用的初始化流程，並調整程式打包與發佈方式，改善迭代效率
-  - 重構程式碼，改善執行效能與可維護性
-- 影響：
-  - 開始具備實際使用價值，提升使用體驗，降低學習門檻
-  - 同事認可程式的價值，但剛開始同事沒有一起使用工具，而是把相關工作交給我
-
----
-
-### ver3：實務部署、多人使用
-
-- 耗時：40 天
-- 目標：工具進入多人使用階段，處理相容性、版本更新問題，並融入同事的建議
-- 成果：
-  - 新增自動發佈、更新機制，降低版本維護與手動派發成本，不需要再頻繁溝通安裝步驟
-  - 支援跨系統資料擷取與分析，並依據結果自動撰寫 Outlook 草稿
-  - 使用 pywinauto 監控電腦來電彈窗，並串接企業電話簿系統執行背景查詢
-- 影響：
-  - 逐漸從個人工具轉型為團隊成員實際使用的內部工具
-  - 更多同事參與使用與回饋後，我獲得了更多靈感與熱情，持續精進並修正盲點
+</details>
 
 ---
 
-### ver4：模組化、工程化重構
+## 專案演進與團隊落地
 
-- 耗時：45 天
-- 目標：為未來的 GUI 化打下基礎，並讓無程式背景的同事快速理解架構並試著參與
-- 成果：
-  - 以 Playwright 取代 Selenium，不再需要處理 `msedgedriver` 的版本問題
-  - 採用前後端職責分離設計，區分 UI 互動與自動化流程，降低未來維護成本
-  - 建立外部執行檔整合機制，給予同事新增自訂功能的機會，同時避免主程式核心功能臃腫
-- 影響：
-  - Playwright 的程式碼行數較少，和 AI 協作的效率大幅提升
-  - 外部執行檔整合機制大受歡迎，有效提升大家的開發效率與參與熱情
+本專案並非單純的展示品，而是源於真實企業 IT 現場需求，由我利用空閒時間自發打造，從個人自動化腳本一路演進為跨廠區團隊生產力工具，並完成去敏化與工程化升級的實戰專案：
+
+| 版本 | 耗時 | 階段目標 | 關鍵技術轉折與落地成果 |
+|---|---|---|---|
+| **v1** | 3 天 | 概念驗證 | CLI 選單 + Selenium + PyAutoGUI；3 天取得同事初步認可 |
+| **v2** | 15 天 | 提升可用性 | 融入個人日常工作，但也面臨同事偏好請我代跑的推廣困境 |
+| **v3** | 40 天 | 多人實用 | 鉤子功能生效，建立自動更新機制，正式轉型團隊工具 |
+| **v4** | 45 天 | 工程化重構 | 以 Playwright 取代 Selenium，大幅降低維護成本|
+| **v5** | 35 天 | 轉型 GUI | 以 Tkinter/ttk 打造現代化極簡介面，進一步降低學習門檻 |
+| **v6** | 迭代中 | 開源沙盒化 | clean room 重製，做為自己的技術儲備與展示 |
+
+<details>
+<summary><strong>展開完整演進故事與實戰反思（v1 → v6 詳細脈絡）</strong></summary>
+
+### v1：最小可行產品驗證（MVP，耗時 3 天）
+- **目標**：日常重複性作業耗時、耗神、易出錯，在最短時間內做出樣本以取得同事支持。
+- **成果**：建立 CLI 命令列選單，以 Selenium 搭配 PyAutoGUI 處理資產借還流程。
+- **反思與影響**：證明自動化潛力並獲同事認同，但在例外處理、穩定性上仍有明顯不足。
+
+### v2：改善使用體驗、增加迭代效率（耗時 15 天）
+- **目標**：在快速迭代同時提升可用性，逐步融入個人日常工作。
+- **成果**：重構程式碼，並建立初次啟動的自動初始化流程。
+- **反思與影響**：工具開始具備真實產出，初期同事雖認可價值卻未親自上手，反而傾向把重複工作交給我代跑，這成為後續設計 Hook Feature 與降低學習門檻的重要契機。
+
+### v3：實務部署、多人使用（耗時 40 天）
+- **目標**：從個人工具跨入多人實務部署，解決版本派發、環境相容性問題。
+- **成果**：新增自動發佈與更新機制、新增更多常用功能。
+- **反思與影響**：工具成為團隊幫手，同事實際使用後的回饋帶來更多靈感與盲點修正。
+
+### v4：模組化、工程化重構（耗時 45 天）
+- **目標**：為 GUI 轉型打基礎，同時解決原架構難以解決的問題。
+- **成果**：全面以 Playwright 取代 Selenium，徹底免去維護 msedgedriver 版本的痛點；拆分 UI 互動與自動化邏輯；建立外部工具箱與 SDK 機制避免主程式核心臃腫。
+- **反思與影響**：Playwright 精簡的語法大幅提升與 AI 協作的開發效率；外部工具箱的設計有效激發同事的參與熱情，同時避免自己無法負擔大家的太多想法。
+
+### v5：轉型 GUI 與 UI/UX 現代化（耗時 35 天）
+- **目標**：成為正式的 GUI 桌面程式，提供最低的學習門檻與最佳的使用體驗。
+- **成果**：以 Tkinter/ttk 自訂極簡元件，建立非同步任務佇列與背景來電執行緒隔離，並以 SQLite 追蹤歷史操作與量化效益。
+- **反思與影響**：GUI 化後專案複雜度大幅提升，AI 輔助讓個人開發模式仍能維持高完成度；簡單直覺的操作流程讓新人也能快速上手，成為多廠區日常工作的主力工具。
+
+### v0.6.0：開源沙盒化（現階段）
+- **目標**：Clean room 重建可離線展示且符合業界工程標準的開源版本。
+- **成果**：免連內網即可 100% 端對端驗證，並加入現代化品質與 CI 門檻。
+
+</details>
+
+### 潛在擴展方向與技術展望
+
+- **單點重試與斷點續跑**：當企業系統出現異常時，針對失敗節點自動重試，減少人工介入。
+- **可視化時間排程分析**：延伸分析 SQLite 歷史紀錄中的工作量與時段分佈以協助排程。
 
 ---
 
-### ver5：轉型 GUI 與 UI/UX 現代化
+## 快速開始與開發
 
-- 耗時：35 天
-- 目標：成為正式的 GUI 桌面程式，提供最低的學習門檻與最佳的使用體驗
-- 成果：
-  - 使用 Tkinter / ttk 自訂元件，追求畫面與操作上的極簡風格，降低使用者心智負擔
-  - 建立非同步架構，避免 UI 操作、自動化流程、來電識別等功能互相衝突
-  - 使用 SQLite 紀錄歷史操作，並以數據呈現各功能使用頻率、效率
-- 影響：
-  - GUI 化後，專案複雜度暴增，AI 輔助讓專案有機會在個人開發模式下維持一定的功能水準
-  - 簡單、直覺，新人也能快速上手，成為大家日常工作的好幫手
+**環境需求**：Windows 10/11 · Python 3.10+（以 uv 管理，鎖定 3.12）· Microsoft Edge（未安裝可改執行 `uv run playwright install chromium`）· Classic Outlook（選配，未安裝自動降級為內建預覽）。
 
----
+```powershell
+uv sync                      # 建立虛擬環境並同步依賴
+uv run python main.py        # 啟動應用程式（自動掛載本機離線沙盒於 http://127.0.0.1:8000）
+```
 
-### 未來規劃：穩定性強化、新人教育訓練、引入數據分析與 AI 應用
+> 執行 [**start_demo_training.bat**](start_demo_training.bat) 會啟用慢動作模式，成為「可執行的標準 SOP」供新進人員學習。
 
-- 穩定性強化：
-  - 建立核心流程的端對端測試，縮短版本驗證時間
-  - 建立單點錯誤重試機制，減少偶發性失敗造成的流程中斷
-  - 主動提醒更新，並依據使用者目前的版本號執行對應的更新程序，提升版本發佈效率與相容性
-  - 逐漸把各項參數從程式碼裡面抽出成可輕鬆編輯的環境設定檔
-- 新人教育訓練：
-  - 自動化程式本身就是最標準的 SOP 紀錄，能快速做成新人教材
-  - 將公司 SOP 與 FAQ 建立為 RAG 知識庫，讓新人快速查找公司制度與既有的解決方案
-- 數據分析與 AI 應用：
-  - 進一步利用 SQLite 紀錄並分析工作量與時間的關係，協助員工更好的安排工作空檔
-  - 利用本地 AI 模型製作案件情境分類助手，協助完成每週案件統計報表
+- **極簡依賴**：除 playwright, openpyxl, pywin32, pywinauto外，全採 Python 標準庫。
+- **品質驗證**：CI 自動化執行 Ruff、Mypy、pip-audit 與 **70 支測試**（unit / gui / e2e）。
+- **一鍵打包**：雙擊 [**build_release.bat**](build_release.bat) 即可編譯打包並產出 `.sha256` 校驗檔。
 
----
+<details>
+<summary><strong>進階體驗與組態（啟動後 4 步驟驗證指南／11 項環境變數）</strong></summary>
 
-## 6. 目錄結構與開發指南
+### 啟動後 4 步驟功能驗證指南
 
-### 6.1 專案目錄結構
+1. **首次啟動與憑證加密驗證**
+   - 首次啟動且尚未建立 `data/credentials.dat` 時，主程式會自動導向「**系統憑證設定**」。
+   - 沙盒環境可直接點擊「**🎲 填入範例資料**」並按下「**儲存憑證資料**」（或自行輸入符合 Email 格式之測試帳密，例如 test@enterprise.local）。
+   - 憑證透過 Windows DPAPI 與當前 Windows 登入帳號強制綁定，更換使用者帳號時需重新設定。
+2. **基礎跨分頁自動化驗證（設備借用歸還）**
+   - 確認視窗底部狀態列右側顯示沙盒網址（如 Sandbox: http://127.0.0.1:8000 | v0.6.0）。
+   - 切換至「**設備借用歸還**」，在資產編號輸入 300001（系統自動正規化為 IT-300001）按 Enter 加入膠囊清單，工號／單號欄位留白並執行。
+   - 觀察 Edge 自動開啟（延遲初始化）、登入沙盒、跨分頁反查保管人並自動關閉過渡分頁，最後停在歸還確認畫面。
+3. **報表解析、來電識別與高併發工具箱驗證**
+   - **批量信件通知**：選擇廠區（如台中總部）並點擊「**短期借用逾期催還**」，驗證 Playwright 下載 Excel → openpyxl 篩選去重 → 產生 BCC 草稿或 HTML 預覽視窗。
+   - **背景來電識別**：確認側邊欄底部來電識別開關開啟，點擊「**📞 觸發模擬來電**」，驗證右下角模擬來電視窗彈出後，系統立即於螢幕右上角顯示無焦點懸浮通知卡片（同框不重疊）。
+   - **個人自訂工具箱**：點擊 `tools/async_form_audit_demo.py`（高併發多工作分頁爬取並回填 Excel）或 `tools/ext_provision_demo.py`（電信分機自動選號）。
+4. **一鍵打包與三階段自動更新驗證**
+   - 雙擊 [`build_release.bat`](build_release.bat)（或執行 `powershell -ExecutionPolicy Bypass -File scripts/build_release.ps1`），確認產出 `released/ITRPASuite.zip` 與 `released/ITRPASuite.zip.sha256`。
+   - 回到主程式側邊欄點擊「**檢查更新**」，確認背景檢查對話框與三階段更新／自動重啟流程運作正常。
+
+### 環境變數完整對照表（涵蓋 `.env.example` 與進階測試參數）
+
+| 環境變數 | 預設值 | 用途說明 |
+|---|---|---|
+| `IT_SUITE_SANDBOX_URL` | http://127.0.0.1:8000 | 本機離線沙盒伺服器位址（啟動時若被佔用會自動遞增偵測至 8020） |
+| `IT_SUITE_SANDBOX_MODE` | true | true 允許沙盒展示退回範例帳密；設為 false 進入正式模式，缺憑證或解密失敗立即報錯 |
+| `IT_SUITE_BASE_DIR` | （自動偵測） | 覆寫外部工具箱腳本定位的專案／應用程式根目錄 |
+| `IT_SUITE_UPDATE_ZIP` | `released/ITRPASuite.zip` | 覆寫背景檢查器與三階段更新器讀取的更新壓縮包路徑 |
+| `IT_SUITE_UPDATE_SHA256` | （留空） | 選填：指定預期 SHA-256 雜湊值（留空時若同目錄存在 `.sha256` 校驗檔亦會自動比對） |
+| `IT_SUITE_SLOW_MO` | 0 | Playwright 慢動作延遲毫秒數（Demo 錄影或新人教育訓練建議設為 400～600） |
+| `IT_SUITE_FORCE_EMAIL_FALLBACK` | false | 設為 true 時強制跳過 Classic Outlook COM，一律以內建 HTML 預覽視窗呈現郵件草稿 |
+| `IT_SUITE_IGNORE_HTTPS_ERRORS` | false | 外部工具 SDK 是否忽略自簽憑證錯誤（預設嚴格校驗 TLS，僅內網自簽環境視需求開啟） |
+| `IT_SUITE_AUTO_CLOSE_MS` | （留空） | 啟動後自動關閉主視窗的毫秒數（專供自動化冒煙測試使用） |
+| `IT_SUITE_MOCK_FORM_DELAY_MS` | 40 | 沙盒 `/portal/forms/frame` 模擬伺服器回應延遲毫秒數（上限 5000，用於實測 Async 併發效益） |
+| `IT_SUITE_UPDATER_NO_RELAUNCH` | false | 設為 true／1（或 CLI `--no-relaunch`）時，更新器完成 Stage 3 後不自動重啟主程式（供自動化測試使用） |
+
+</details>
+
+<details>
+<summary><strong>專案結構、開發檢查與打包發佈</strong></summary>
+
+### 本機品質檢查指令
+
+```powershell
+uv run pre-commit install    # 選用：安裝本機 Git pre-commit Hook
+uv run ruff check .          # Lint 靜態檢查
+uv run ruff format --check . # 程式碼排版格式檢查
+uv run mypy src tools        # 靜態型別檢查（主程式與外部工具）
+uv run pytest                # 執行 70 支測試與覆蓋率報告
+uv run pip-audit             # 第三方相依套件已知漏洞掃描
+```
+
+### 專案目錄樹
 
 ```plaintext
 it-rpa-suite/
+├── main.py                        # 主程式進入點
+├── pyproject.toml                 # 專案版本、4 個依賴與工具設定
+├── start_demo_training.bat        # 慢速展示／新人訓練啟動腳本
+├── build_release.bat              # 一鍵打包發佈批次檔
+├── .github/                       # 4-Job CI 與 Dependabot 設定
+├── scripts/                       # PyInstaller 封裝與發佈腳本
+├── assets/                        # 預設種子設定、範例報表與圖示
 │
-├── main.py                              # 主程式進入點：環境初始化與啟動引導
-├── pyproject.toml                       # 專案套件依賴、打包與測試規範配置
-├── build_release.bat                    # 一鍵快速打包與發佈批次檔
-│
-├── scripts/                             # 打包與編譯腳本目錄
-│   ├── app.spec                         # PyInstaller 單目錄（onedir）打包規範配置檔
-│   └── build_release.ps1                # 自動化編譯 Updater、主程式與封裝 ZIP 的 PowerShell 腳本
-│
-├── assets/                              # 預設種子資產目錄（首次啟動時自動植入 data/）
-│   ├── default_settings.json            # 預設主題、背景開關與各功能節省時間係數矩陣
-│   └── default_ticket_templates.json    # 預設 IT 服務台工單模板配置庫
-│
-├── src/it_rpa_suite/                    # 主應用程式套件原始碼
-│   ├── app/                             # 前端核心框架與自繪 UI 元件
-│   │   ├── bootstrap.py                 # 應用程式生命週期、背景服務啟動與資源回收協調器
-│   │   ├── main_window.py               # 主視窗容器、側邊欄導航、佇列執行綁定與版本更新觸發
-│   │   ├── theme.py                     # 深淺色主題管理、DPI 感知與 180ms 防抖動態視窗縮放
-│   │   └── widgets.py                   # 自繪元件（BubbleList、ToggleSwitch、CallerToast、HTMLPreviewDialog）
+├── src/it_rpa_suite/              # 主應用程式套件原始碼
+│   ├── app/                       # GUI 框架與自繪元件
+│   │   ├── bootstrap.py           # 啟動引導與背景服務生命週期
+│   │   ├── main_window.py         # 主視窗、側邊欄與縮放控制
+│   │   ├── theme.py               # 深淺色主題與 DPI 縮放計算
+│   │   └── widgets.py             # 自繪元件與預覽／確認對話框
 │   │
-│   ├── features/                        # 各業務模組（View 介面層 + Service 核心業務邏輯層）
-│   │   ├── dashboard/                   # 首頁量化效益儀表板與快速導覽
-│   │   ├── asset_loan/                  # 設備借用（短期／專案）、歸還與保管人跨系統反查
-│   │   ├── onboarding/                  # 新人到職標準出庫、離職跨系統查核與權限停用郵件通知
-│   │   ├── nac_access/                  # NAC 網路存取控制（雙層 iframe 穿透與單／雙網卡開通）
-│   │   ├── ticket_helper/               # 服務台工單模板管理與 __ 佔位符批次開單
-│   │   ├── caller_id/                   # 背景桌面來電視窗 UIA 監看與企業目錄即時識別
-│   │   ├── toolbox/                     # 自訂工具箱動態掃描與非同步子程序啟動介面
-│   │   └── credentials/                 # 系統帳號密碼設定與 Windows DPAPI 加解密介面
+│   ├── features/                  # 業務模組（View + Service）
+│   │   ├── dashboard/             # 首頁 KPI 儀表板
+│   │   ├── asset_loan/            # 設備借還與保管人反查
+│   │   ├── onboarding/            # 員工入職出庫與離職辦理
+│   │   ├── nac_access/            # NAC 雙層 iframe 網路開通
+│   │   ├── batch_notify/          # 報表下載解析與 BCC 催還
+│   │   ├── ticket_helper/         # 服務台模板管理與批次開單
+│   │   ├── caller_id/             # 背景 UIA 來電監看與模擬
+│   │   ├── toolbox/               # 個人自訂工具箱啟動介面
+│   │   └── credentials/           # 系統憑證設定介面
 │   │
-│   ├── adapters/                        # 底層技術配接器與共用基礎建設
-│   │   ├── browser_worker.py            # 專屬 Playwright Worker 佇列執行緒與延遲啟動管理
-│   │   ├── credentials_dpapi.py         # Windows DPAPI 本機安全憑證加密儲存庫
-│   │   ├── mailer.py                    # Outlook COM 郵件草稿產生器與離線 HTML 預覽降級配接器
-│   │   ├── storage.py                   # SQLite 使用效益統計庫與 JSON 原子寫入管理
-│   │   ├── paths.py                     # 開發環境與 PyInstaller 封裝環境之統一根目錄定位
-│   │   ├── logger.py                    # 結構化日誌與輪替紀錄管理（RotatingFileHandler）
-│   │   └── result.py                    # 統一的 ValidationResult 與 ServiceResult 回傳契約
+│   ├── adapters/                  # 底層配接器與基礎建設
+│   │   ├── browser_worker.py      # Playwright FIFO 佇列與自癒
+│   │   ├── credentials_dpapi.py   # Windows DPAPI 憑證加解密
+│   │   ├── excel.py               # 純 openpyxl 報表解析
+│   │   ├── logger.py              # 輪替日誌（RotatingFileHandler）
+│   │   ├── mailer.py              # Outlook COM 與 HTML 安全降級
+│   │   ├── paths.py               # 原始碼／封裝雙環境路徑定位
+│   │   ├── result.py              # 統一結果契約與輸入正規化
+│   │   ├── storage.py             # SQLite 統計與設定檔管理
+│   │   └── update_checker.py      # 背景非破壞性更新檢查
 │   │
-│   └── mock_server/                     # 內建離線企業沙盒伺服器
-│       ├── server.py                    # 多執行緒 HTTP 伺服器、REST API 與自動埠號避讓
-│       └── pages.py                     # 模擬資產、人事、電話簿、電信、NAC 與服務台之互動網頁
+│   └── mock_server/               # 內建離線企業沙盒伺服器
+│       ├── server.py              # 多執行緒 HTTP 與埠號避讓
+│       └── pages.py               # 10+ 模擬企業系統互動頁
 │
-├── tools/                               # 外部腳本工具箱與獨立更新程式
-│   ├── tool_sdk.py                      # 供擴充新工具共用的標準 SDK（路徑、DPAPI、沙盒與瀏覽器）
-│   ├── ext_provision_demo.py            # 獨立工具案例：電信分機自動選號與開通腳本
-│   └── updater/
-│       └── updater.py                   # 三階段自我更新狀態機與 Zip Slip 安全解壓縮實作
+├── tools/                         # 外部工具箱與獨立更新器
+│   ├── tool_sdk.py                # 外掛共用 SDK（Sync / Async）
+│   ├── _tool_template.py          # 開發者與 AI 快速開發範本
+│   ├── ext_provision_demo.py      # 範例：電信分機自動選號開通
+│   ├── async_form_audit_demo.py   # 範例：非同步多分頁表單爬取
+│   └── updater/updater.py         # 三階段自我更新狀態機
 │
-├── tests/                               # 自動化單元測試與 Playwright 端對端整合測試
-│   ├── test_asset_loan_validation.py    # 設備借還、入離職、網路權限開通與郵件降級之驗證與端對端測試
-│   ├── test_onboarding_view.py          # 入離職介面筆電／桌機動態欄位與鍵盤導航測試
-│   ├── test_storage_and_paths.py        # 路徑解析、原子寫入、DPAPI 與 SQLite 效益計算測試
-│   ├── test_ticket_templates.py         # 工單模板 CRUD、占位符定位與批次開單測試
-│   └── test_updater_security.py         # 三階段更新器狀態機與 Zip Slip 路徑穿越防護測試
-│
-└── data/                                # 執行期本機資料目錄（首次啟動自動建立，已列入 .gitignore）
-    ├── app.db                           # SQLite 功能使用次數與效益統計資料庫
-    ├── credentials.dat                  # Windows DPAPI 加密後的本機帳密憑證檔
-    ├── settings.json                    # 使用者主題、背景功能開關與時間係數設定
-    ├── ticket_templates.json            # 使用者自訂之工單模板庫
-    └── logs/
-        └── app.log                      # 應用程式執行日誌（單檔 2MB 自動輪替）
+├── tests/                         # 9 個測試檔、70 支測試（unit/gui/e2e）
+└── data/                          # 執行期本機資料（.gitignore）
 ```
+
+### 一鍵打包與自動發佈流程（`build_release.bat`）
+
+雙擊根目錄 [build_release.bat](build_release.bat)，腳本會自動完成以下 7 個步驟：
+
+1. **必要檔案檢核**：檢查 `scripts/app.spec` 與 `tools/updater/updater.py` 存在性（且封裝配置內會再次檢核所有 13 項靜態資產與工具檔是否齊全）。
+2. **清理舊產物**：移除前次殘留的 `build/` 與 `dist/` 目錄。
+3. **編譯獨立更新器**：以 `--onefile --console` 模式編譯為 `tools/updater/updater.exe`。
+4. **編譯主程式（Onedir + 關閉 UPX）**：依 `scripts/app.spec` 採用 `onedir` + `noarchive=True` + `upx=False` 封裝 `ITRPASuite.exe` 與 `_internal/`（以空間換取最快冷啟動速度，同時避免 UPX 破壞 DLL 數位簽章或觸發防毒誤報），自動收錄所有資產、隱藏匯入、`updater.exe`，以及 `tools/` 的 SDK、範本與示範腳本。
+5. **驗證輸出結構**：確認 `dist/ITRPASuite/` 目錄完整產出。
+6. **封裝發佈包與雜湊檔**：壓縮產出 `released/ITRPASuite.zip`（頂層包含 `ITRPASuite.exe` 與 `_internal/`），並自動計算寫入 **`released/ITRPASuite.zip.sha256`** 校驗檔供更新器驗證。
+7. **自動清理暫存**：成功後移除 `build/` 與 `dist/`（若中途失敗則刻意保留供排錯）。
+
+</details>
 
 ---
 
-### 6.2 快速開始與開發指南
+## License
 
-#### 6.2.1 環境需求與快速啟動（Quick Start）
-
-- **作業系統**：Windows 10 或 Windows 11。
-- **Python 版本**：Python 3.10 以上（開發環境以 `.python-version` 鎖定 Python 3.12，搭配 [`uv`](https://docs.astral.sh/uv/) 管理）。
-- **瀏覽器**：Microsoft Edge（供 Playwright 自動化流程使用）。
-- **選配軟體**：Microsoft Outlook 桌面版（供 COM 郵件草稿功能使用；若未安裝，系統會自動降級使用內建的 HTML 預覽視窗，不影響流程執行）。
-
-```powershell
-# 1. 建立虛擬環境並同步正式與開發依賴（含 [dependency-groups] dev）
-uv sync
-
-# 2. 啟動應用程式（自動掛載內建離線 Mock Server）
-uv run python main.py
-
-# 3. 安裝本機 Git pre-commit Hook（選用但建議）
-uv run pre-commit install
-```
-
-#### 6.2.2 啟動後功能驗證
-
-啟動應用程式後可依序確認以下項目：
-
-1. **能否正常開啟應用程式與設定憑證**
-   - 首次啟動且尚未設定憑證時，應用程式會自動引導至「**系統憑證設定**」畫面。
-   - 沙盒測試環境中可直接點擊畫面上的「**🎲 填入範例資料**」並按「**儲存憑證資料**」，或自行輸入任意測試帳密（Email 須符合標準格式，例如 `test@enterprise.local`）。
-   - 加密憑證與當前 Windows 登入帳號強制綁定，若更換 Windows 使用者帳號需重新儲存。
-2. **能否正常執行基礎自動化功能**
-   - 確認視窗底部狀態列右側顯示本機沙盒運行網址（預設自動掛載於 `Sandbox: http://127.0.0.1:8000`）。
-   - 切換至側邊欄「**設備借用歸還**」，在資產編號欄位輸入範例編號 `300001`（或 `IT-300001`）加入清單，工號／單號欄位留白（自動判定為歸還與保管人聯查）並執行，驗證 Playwright 能否自動開啟 Edge 完成跨分頁反查與歸還準備。
-3. **能否順利打包與觸發三階段更新**
-   - 雙擊執行根目錄下的 `build_release.bat`（或執行 `powershell -ExecutionPolicy Bypass -File scripts/build_release.ps1`），確認可正常編譯並於 `released/ITRPASuite.zip` 產出發佈包。
-   - 回到應用程式左側邊欄點擊「**檢查更新**」，驗證三階段自動更新流程是否可正常觸發並完成升級。
-
-#### 6.2.3 本機品質檢查指令（與 CI 保持一致）
-
-```powershell
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy src tools
-uv run pytest
-uv run pip-audit
-```
+本專案採 [MIT License](LICENSE) 授權。
