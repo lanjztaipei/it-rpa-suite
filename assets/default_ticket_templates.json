@@ -1,8 +1,8 @@
 [
   {
     "category": "Incident Request",
-    "email": "emp__@enterprise.local",
-    "title": "IT-__電腦硬體檢測",
+    "email": "empOO@enterprise.local",
+    "title": "IT-OO電腦硬體檢測",
     "type": "Hardware",
     "sub_type": "RAM / Storage Upgrade",
     "corp": "Enterprise-HQ",
@@ -11,8 +11,8 @@
   },
   {
     "category": "Incident Request",
-    "email": "emp__@enterprise.local",
-    "title": "emp__ VPN 連線異常排除",
+    "email": "empOO@enterprise.local",
+    "title": "empOO VPN 連線異常排除",
     "type": "Network",
     "sub_type": "VPN Client Access",
     "corp": "Enterprise-HQ",
@@ -22,7 +22,7 @@
   {
     "category": "Routine Task",
     "email": "itadmin@enterprise.local",
-    "title": "__機房例行巡檢",
+    "title": "OO機房例行巡檢",
     "type": "Data Center Inspection",
     "sub_type": "",
     "corp": "",
@@ -41,7 +41,7 @@
   },
   {
     "category": "Incident Request",
-    "email": "emp__@enterprise.local",
+    "email": "empOO@enterprise.local",
     "title": "新進同仁標準權限建置",
     "type": "Software",
     "sub_type": "Standard Office Suite",
@@ -51,8 +51,8 @@
   },
   {
     "category": "Incident Request",
-    "email": "emp__@enterprise.local",
-    "title": "emp__ 研發測試環境跨網段存取申請",
+    "email": "empOO@enterprise.local",
+    "title": "empOO 研發測試環境跨網段存取申請",
     "type": "Network",
     "sub_type": "Firewall & VLAN Policy",
     "corp": "Enterprise-Branch",

@@ -267,7 +267,7 @@ class TicketTemplateDialog(tk.Toplevel):
         return scale(value, self.sf)
 
     def _focus_runtime_placeholder(self) -> PlaceholderFocusTarget:
-        """Detect the first `__` marker in `email` or `title`, remove it, and place the caret there."""
+        """Detect the first `OO` marker in `email` or `title`, remove it, and place the caret there."""
         current_state = {
             "email": self.email_var.get(),
             "title": self.title_var.get(),
@@ -551,7 +551,7 @@ class TicketTemplateDialog(tk.Toplevel):
 
 
 class RuntimeTicketConfirmDialog(TicketTemplateDialog):
-    """Pre-execution confirmation dialog allowing per-run adjustments and '__' marker focus."""
+    """Pre-execution confirmation dialog allowing per-run adjustments and 'OO' marker focus."""
 
     def __init__(
         self,
