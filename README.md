@@ -49,7 +49,11 @@ flowchart LR
 
 **1. 全介面導覽展示 + 更新流程（淺色／深色雙主題）**
 
+https://github.com/user-attachments/assets/7f2d3131-d9be-4ee1-b6ba-99fb25c42b23
+
 **2. 部分功能展示：跨系統自動化並行背景來電識別（慢動作模式）**
+
+https://github.com/user-attachments/assets/3386640d-582f-4968-9cf4-2e07712efdfc
 
 ---
 
