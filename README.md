@@ -47,13 +47,13 @@ flowchart LR
 
 ## 介面與實機展示
 
-**1. 全介面導覽展示 + 更新流程（淺色／深色雙主題）**
+**1. 全介面導覽展示（淺色／深色雙主題）**
 
-https://github.com/user-attachments/assets/7f2d3131-d9be-4ee1-b6ba-99fb25c42b23
+https://github.com/user-attachments/assets/f0f72952-9f7d-412a-baa2-2933ff3c80fe
 
-**2. 部分功能展示：跨系統自動化並行背景來電識別（慢動作模式）**
+**2. 部分功能展示：跨系統網頁操作(慢動作) + 中途背景來電識別 + 自動郵件撰寫**
 
-https://github.com/user-attachments/assets/3386640d-582f-4968-9cf4-2e07712efdfc
+https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
