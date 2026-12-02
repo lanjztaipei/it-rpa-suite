@@ -1,4 +1,4 @@
-"""Unit and integration tests for Service Desk ticket templates, '__' marker resolution, and Caller ID lookup."""
+"""Unit and integration tests for Service Desk ticket templates, 'OO' marker resolution, and Caller ID lookup."""
 
 from __future__ import annotations
 
@@ -199,11 +199,11 @@ def test_template_repository_crud_sorting_and_atomic_write(tmp_path: Path) -> No
 
 
 def test_find_first_placeholder_marker_priority_and_cursor_index() -> None:
-    """Verify '__' placeholder detection prioritizes email over title and calculates exact cursor offset."""
-    # 1. Both email and title have '__' -> email wins
+    """Verify 'OO' placeholder detection prioritizes email over title and calculates exact cursor offset."""
+    # 1. Both email and title have 'OO' -> email wins
     both = {
-        "email": "emp__@enterprise.local",
-        "title": "IT-__ 工作站記憶體升級",
+        "email": "empOO@enterprise.local",
+        "title": "IT-OO 工作站記憶體升級",
     }
     target1 = find_first_placeholder_marker(both)
     assert target1.field == "email"
@@ -215,10 +215,10 @@ def test_find_first_placeholder_marker_priority_and_cursor_index() -> None:
     field, cursor_idx, cleaned_text = target1
     assert (field, cursor_idx, cleaned_text) == ("email", 3, "emp@enterprise.local")
 
-    # 2. Only title has '__' (e.g. "IT__工作站記憶體升級" or "__機房例行巡檢")
+    # 2. Only title has 'OO' (e.g. "ITOO工作站記憶體升級" or "OO機房例行巡檢")
     title_only = {
         "email": "alex.chen@enterprise.local",
-        "title": "IT__工作站記憶體升級",
+        "title": "ITOO工作站記憶體升級",
     }
     target2 = find_first_placeholder_marker(title_only)
     assert target2.field == "title"
@@ -228,7 +228,7 @@ def test_find_first_placeholder_marker_priority_and_cursor_index() -> None:
 
     leading_marker = {
         "email": "alex.chen@enterprise.local",
-        "title": "__機房例行巡檢",
+        "title": "OO機房例行巡檢",
     }
     target3 = find_first_placeholder_marker(leading_marker)
     assert target3.field == "title"
@@ -236,17 +236,17 @@ def test_find_first_placeholder_marker_priority_and_cursor_index() -> None:
     assert target3.cursor_index == 0
     assert target3.cleaned_text == "機房例行巡檢"
 
-    # 3. Multiple '__' in same field -> only first '__' is removed
+    # 3. Multiple 'OO' in same field -> only first 'OO' is removed
     multi_marker = {
         "email": "alex.chen@enterprise.local",
-        "title": "申請單__設備__配發",
+        "title": "申請單OO設備OO配發",
     }
     target4 = find_first_placeholder_marker(multi_marker)
     assert target4.field == "title"
     assert target4.cursor_index == 3
-    assert target4.cleaned_text == "申請單設備__配發"
+    assert target4.cleaned_text == "申請單設備OO配發"
 
-    # 4. No '__' marker -> fallback to end of title
+    # 4. No 'OO' marker -> fallback to end of title
     no_marker = {
         "email": "alex.chen@enterprise.local",
         "title": "VPN 連線異常排除",
@@ -336,7 +336,7 @@ def test_runtime_dialog_placeholder_focus_and_mock_call_uia_detection(
     tmp_path: Path,
     tk_root: tk.Tk,
 ) -> None:
-    """Verify GUI RuntimeTicketConfirmDialog '__' caret placement and pywinauto mock call detection."""
+    """Verify GUI RuntimeTicketConfirmDialog 'OO' caret placement and pywinauto mock call detection."""
     from it_rpa_suite.adapters.paths import get_app_paths
     from it_rpa_suite.features.caller_id.monitor import (
         CallerIdMonitor,
@@ -353,13 +353,13 @@ def test_runtime_dialog_placeholder_focus_and_mock_call_uia_detection(
     root = tk_root
     root.withdraw()
 
-    # 1. Test RuntimeTicketConfirmDialog '__' focus in title ("IT__工作站記憶體升級")
+    # 1. Test RuntimeTicketConfirmDialog 'OO' focus in title ("ITOO工作站記憶體升級")
     dlg = RuntimeTicketConfirmDialog(
         root,
         template={
             "category": "Incident Request",
             "email": "alex.chen@enterprise.local",
-            "title": "IT__工作站記憶體升級",
+            "title": "ITOO工作站記憶體升級",
             "type": "Hardware",
             "sub_type": "RAM / Storage Upgrade",
             "corp": "Enterprise-HQ",

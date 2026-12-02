@@ -1,4 +1,4 @@
-"""Template repository, '__' placeholder marker resolution, and batch Service Desk Playwright automation."""
+"""Template repository, 'OO' placeholder marker resolution, and batch Service Desk Playwright automation."""
 
 from __future__ import annotations
 
@@ -47,12 +47,12 @@ TEMPLATE_GROUP_ALIASES: dict[str, str] = {
 DEFAULT_TEMPLATE_GROUP = "申請相關"
 
 VALID_CORPS = ("Enterprise-HQ", "Enterprise-Branch", "Enterprise-Cloud")
-PLACEHOLDER_MARKER = "__"
+PLACEHOLDER_MARKER = "OO"
 
 
 @dataclass(frozen=True)
 class PlaceholderFocusTarget:
-    """Resolved focus target and cleaned text for the first '__' placeholder marker."""
+    """Resolved focus target and cleaned text for the first 'OO' placeholder marker."""
 
     field: str
     cursor_index: int
@@ -71,7 +71,7 @@ def find_first_placeholder_marker(
     marker: str = PLACEHOLDER_MARKER,
     priority_fields: tuple[str, ...] = ("email", "title"),
 ) -> PlaceholderFocusTarget:
-    """Locate the first `__` placeholder marker (prioritizing `email`, then `title`).
+    """Locate the first `OO` placeholder marker (prioritizing `email`, then `title`).
 
     If found, removes the first occurrence of `marker` and returns the exact character
     index where the input cursor should be positioned.
