@@ -87,7 +87,7 @@ def test_report_site_persistence_and_kpi_coefficient(tmp_path: Path) -> None:
 
     storage.record_usage(FEATURE_KEY_OVERDUE_BORROW)
     stats = storage.get_usage_stats()
-    assert stats["this_month_saved_minutes"] == 5
+    assert stats["this_month_saved_minutes"] == 20
 
 
 @pytest.mark.unit
@@ -232,7 +232,7 @@ def test_e2e_overdue_borrow_notify_download_parse_and_bcc(tmp_path: Path) -> Non
 
         # KPI incremented in SQLite
         stats = storage.get_usage_stats()
-        assert stats["this_month_saved_minutes"] == 5
+        assert stats["this_month_saved_minutes"] == 20
     finally:
         worker.shutdown()
         server.stop()
