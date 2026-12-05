@@ -47,19 +47,17 @@ flowchart LR
 
 ## 介面與實機展示
 
-### 1. 全介面導覽展示（淺色／深色雙主題）
+### A. 全介面導覽展示（淺色／深色雙主題）
 
 https://github.com/user-attachments/assets/f0f72952-9f7d-412a-baa2-2933ff3c80fe
 
-### 2. 部分功能展示：跨系統網頁操作(慢動作) + 中途背景來電識別 + 自動郵件撰寫**
+### B. 部分功能展示：跨系統網頁操作(慢動作) + 中途背景來電識別 + 自動郵件撰寫
 
 https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-## 專案詳細介紹
-
-### 專案背景（企業 IT 現場痛點）
+## A. 專案背景（企業 IT 現場痛點）
 
 在大型多廠區企業中，IT 日常維運長期面臨三大結構性瓶頸：
 
@@ -69,14 +67,14 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-### 功能模組(未核對)
+## B. 功能模組(未核對)
 
 > 以下依業務場景完整收納自動化實作與 UX 細節。
 
 <details>
 <summary><strong>1. [專案起源] 設備借用、歸還與保管人反查（單手鍵盤流 + 跨分頁自動清理）</strong></summary>
 
-- **定位**：專案最基礎、每次大改版最先落地的核心模組，其防呆正規化與跨分頁模式隨後復用於全專案。
+- **定位**：每次大改版最先落地的核心模組。
 - **業務痛點**：
   - 借用設備需逐筆輸入工號與資產編號，且桌機／筆電需額外維護電腦名稱、網路模式與端點資安防護狀態。
   - 維修需聯絡保管人時，得先查資產系統拿到工號，再到企業電話簿反查分機。
@@ -93,7 +91,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>2. [Hook Feature] 員工入職出庫與離職全套辦理（離職 15 分鐘 → 5 分鐘｜動態表單 + Outlook 降級）</strong></summary>
+<summary><strong>2. [鉤子功能] 員工入職出庫與離職全套辦理（離職 15 分鐘 → 5 分鐘｜動態表單 + Outlook 降級）</strong></summary>
 
 - **定位**：最容易吸引團隊開始使用工具的「鉤子功能（Hook Feature）」，將離職全套辦理時間由 **15 分鐘縮短至 5 分鐘**。
 - **業務痛點**：
@@ -110,7 +108,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>3. [老式系統穿透] 網路權限開通 NAC（雙層 iframe + Popup 攔截 + 單／雙網卡自動辨識）</strong></summary>
+<summary><strong>3. [老式系統穿透] 網路權限開通 NAC（雙層 iframe + Popup 攔截）</strong></summary>
 
 - **業務痛點**：企業內部 NAC 網路存取控制系統常為老式多層 `<iframe>` / frameset 架構（早期版本一度只能引入 OpenCV 圖像識別處理），且桌機（單一有線網卡）與筆電（有線 + 無線雙網卡）處理步驟不同，人工需先至資產系統查詢 MAC Address 再複製貼上逐一放行。
 - **解決方案（`features/nac_access/`）**：
@@ -145,7 +143,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>6. [桌面 UIA 監聽] 背景來電即時身分識別（pywinauto + 防連發去重 + 無焦點懸浮通知）</strong></summary>
+<summary><strong>6. [桌面 UIA 監聽] 背景來電即時身分識別（pywinauto + 無焦點懸浮通知）</strong></summary>
 
 - **業務痛點**：內部通訊軟體來電彈窗僅顯示分機或簡短代號，工程師在未知來電者身分下容易猶豫漏接；若臨時開網頁查電話簿，往往還沒查到電話就掛斷了。
 - **解決方案（`features/caller_id/monitor.py`）**：
@@ -183,7 +181,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-### 關鍵工程設計(未核對)
+## C. 關鍵工程設計(未核對)
 
 > 以下收納本專案在併發控制、自我更新、企業資安、容錯相容與桌面 UI 工程上的實作細節。
 
@@ -269,7 +267,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-### 專案演進過程
+## D. 專案演進過程
 
 本專案並非單純的展示品，而是源於真實企業 IT 現場需求，自己利用空閒時間自發打造，從個人自動化腳本一路演進為跨廠區團隊生產力工具，並完成去敏化與工程化升級的實戰專案：
 
