@@ -59,98 +59,109 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 
 ## 專案背景與功能模組
 
-<details>
-<summary><strong>1. 設備借用歸還</strong>：本專案的起源（附圖）</summary>
+### 1. 設備借用歸還：本專案的起源
 
 - **痛點**：許多流程其實只需要少量資訊，但實務上卻需要填寫大量表單內容、進行跨系統操作。
-- **解決方案（`features/asset_loan/`）**：
+- <details>
+  <summary><strong>解決方案</strong>（<code>features/asset_loan/</code>，附圖）</summary>
+
   1. **三合一介面**：依輸入內容即時切換「短期借用」、「專案借用」或「歸還」，標題同步動態更新。
   2. **極簡輸入、單手工作**：只需操作數字與 Enter 鍵，自動補齊通用前綴與切換輸入欄位。
   3. **已輸入清單**：多筆資產輸入後，生成可單獨移除的氣泡清單供使用者隨時調整及確認。
 
-<p>
-  <img src="https://github.com/user-attachments/assets/afb70f32-3a22-4f5c-ad16-aae0c28b8e89" alt="設備借用歸還畫面 1" width="48%" />
-  <img src="https://github.com/user-attachments/assets/c957b07d-3b3d-4493-94e4-572022ae5bd4" alt="設備借用歸還畫面 2" width="48%" />
-</p>
+  <p>
+    <img src="https://github.com/user-attachments/assets/afb70f32-3a22-4f5c-ad16-aae0c28b8e89" alt="設備借用歸還畫面 1" width="48%" />
+    <img src="https://github.com/user-attachments/assets/c957b07d-3b3d-4493-94e4-572022ae5bd4" alt="設備借用歸還畫面 2" width="48%" />
+  </p>
 
-</details>
+  </details>
 
-<details>
-<summary><strong>2. IT 服務工單模板</strong>：CRUD 模板管理，大幅改善團隊績效失真問題（附圖）</summary>
+### 2. IT 服務工單模板：CRUD 模板管理，大幅改善團隊績效失真問題
 
 - **痛點**：每件日常維運理論上皆須開立工單，但開單過程繁瑣到沒人願意逐筆記錄。
-- **解決方案（`features/ticket_helper/`）**：
+- <details>
+  <summary><strong>解決方案</strong>（<code>features/ticket_helper/</code>，附圖）</summary>
+
   1. **模板管理**：支援持久化的新增、編輯、複製、刪除與上下排序。
   2. **批次佇列**：可一次勾選多張模板送入佇列，送出後會依序執行。
   3. **`OO` 佔位符機制**：支援 `OO` 標記（例如：`OO` 機房例行巡檢），送出前彈出對話框自動移除佔位符並將游標精準定位於該處，直接鍵入按 Enter 即可執行。
 
-<p>
-  <img src="https://github.com/user-attachments/assets/fc061946-bb1e-486d-b5d6-295af510d324" alt="IT 服務工單模板畫面 1" width="48%" />
-  <img src="https://github.com/user-attachments/assets/65176735-03a7-4842-b42e-b41b4bb1601e" alt="IT 服務工單模板畫面 2" width="48%" />
-</p>
+  <p>
+    <img src="https://github.com/user-attachments/assets/fc061946-bb1e-486d-b5d6-295af510d324" alt="IT 服務工單模板畫面 1" width="48%" />
+    <img src="https://github.com/user-attachments/assets/65176735-03a7-4842-b42e-b41b4bb1601e" alt="IT 服務工單模板畫面 2" width="48%" />
+  </p>
 
-</details>
+  </details>
 
-<details>
-<summary><strong>3. 個人自訂工具箱</strong>：標準 SDK，團隊 AI 賦能</summary>
+### 3. 個人自訂工具箱：標準 SDK，團隊 AI 賦能
 
 - **痛點**：部分僅少數人使用的功能、概念驗證、一次性專案，若寫進主程式會讓核心臃腫且拉長開發週期。
-- **解決方案（`features/toolbox/` + `tools/`）**：
+- <details>
+  <summary><strong>解決方案</strong>（<code>features/toolbox/</code> + <code>tools/</code>）</summary>
+
   1. **共用 SDK（`tools/tool_sdk.py`）**：提供路徑定位、DPAPI 憑證解密與 Sync / Async 瀏覽器管理等等。
   2. **AI-Friendly 開發範本（`tools/_tool_template.py`）**：將「SDK 匯入區」與「業務邏輯實作區」清楚切分，讓無程式背景的同事也能借助 AI 快速擴充獨立腳本。
   3. **內建實戰範例**：`ext_provision_demo.py`（30 分鐘交付的轉廠分機自動選號設定腳本）與 `async_form_audit_demo.py`（多分頁併發爬取表單並回填 Excel）。
-</details>
 
-<details>
-<summary><strong>4. 入職、離職辦理</strong>：多系統串聯，成為鉤子功能 Hook Feature</summary>
+  </details>
+
+### 4. 入職、離職辦理：多系統串聯，成為鉤子功能 Hook Feature
 
 - **痛點**：該需求集中於每週特定時段且手續繁多，排隊人龍中常有情緒較急迫的同仁，櫃台壓力不小。
-- **解決方案（`features/onboarding/`）**：
+- <details>
+  <summary><strong>解決方案</strong>（<code>features/onboarding/</code>）</summary>
+
   1. **多系統串聯**：自動串聯資產系統、人事系統、電信系統，並生成對應通知郵件，將總辦理時間由 **15 分鐘縮短至 5 分鐘**，系統自動操作的同時可以進行實體資產的發出或點收。
   2. **動態表單**：即時偵測資產編號，依資產屬性自動隱藏無須輸入的欄位。
 
-</details>
+  </details>
 
-<details>
-<summary><strong>5. 網路權限開通</strong>：多層 iframe 穿透定位 + Popup 攔截 + Headless 模式</summary>
+### 5. 網路權限開通：多層 iframe 穿透定位 + Popup 攔截 + Headless 模式
 
 - **痛點**：該企業內部系統反應較慢，使用上要花不少時間乾等。
-- **解決方案（`features/nac_access/`）**：
+- <details>
+  <summary><strong>解決方案</strong>（<code>features/nac_access/</code>）</summary>
+
   1. **低風險免確認流程**：低風險項目直接一鍵完成，不用人工最後確認，徹底解放時間。
   2. **Headless 模式**：完全背景執行，無畫面佔用。展示版為便於觀察流程，改為前景執行。
-</details>
 
-<details>
-<summary><strong>6. 批量信件通知</strong>：下載攔截 + openpyxl 解析 + Outlook COM + 預覽降級</summary>
+  </details>
+
+### 6. 批量信件通知：下載攔截 + openpyxl 解析 + Outlook COM + 預覽降級
 
 - **痛點**：逐欄篩選 Excel 報表，再將名單逐筆貼入 Outlook 寄送，非常耗時也容易出錯。
-- **解決方案（`features/batch_notify/` + `adapters/excel.py`）**：
+- <details>
+  <summary><strong>解決方案</strong>（<code>features/batch_notify/</code> + <code>adapters/excel.py</code>）</summary>
+
   1. **openpyxl 輕量解析**：為維持程式體積與啟動速度，刻意不使用 pandas + numpy。
   2. **預覽降級**：若環境無 Outlook，自動降級開啟內建預覽視窗。
 
-</details>
+  </details>
 
-<details>
-<summary><strong>7. 背景來電識別</strong>：pywinauto + 無焦點懸浮通知</summary>
+### 7. 背景來電識別：pywinauto + 無焦點懸浮通知
 
 - **痛點**：內部通訊軟體來電僅顯示分機，接電話後還要詢問廠區、部門、工號，不能快速進入主題。
-- **解決方案（`features/caller_id/monitor.py`）**：
+- <details>
+  <summary><strong>解決方案</strong>（<code>features/caller_id/monitor.py</code>）</summary>
+
   1. **Windows 桌面監看**：背景執行緒透過 pywinauto 週期性掃描桌面頂層視窗以偵測來電。
   2. **不搶焦點懸浮卡片**：於螢幕右上角顯示置頂卡片，數秒後自動關閉且不中斷當前鍵盤輸入。
   3. **隨時啟閉**：因原版的來電識別功能打擾較嚴重，故提供開關讓使用者自行決定是否使用。
 
-</details>
+  </details>
 
-<details>
-<summary><strong>8. 量化效益儀表板</strong>：SQLite 持久化統計 + 外部權重係數</summary>
+### 8. 量化效益儀表板：SQLite 持久化統計 + 外部權重係數
 
 - **痛點**：本工具雖然感覺很有用，但缺乏客觀量化數據來評估實際效益與後續方向。
-- **解決方案（`features/dashboard/` + `adapters/storage.py`）**：
+- <details>
+  <summary><strong>解決方案</strong>（<code>features/dashboard/</code> + <code>adapters/storage.py</code>）</summary>
+
   1. **執行紀錄持久化**：每次自動化流程完成後皆將相關資訊寫入 `data/app.db` 的使用統計資料表。
   2. **權重係數換算**：透過 `data/settings.json` 的係數矩陣，計算節省分鐘數與開單數，帶給團隊正向激勵。
-- **延伸應用**：將係數由「節省時間」調整為「標準工時」，即可切換為統計各員工的工作負載。
 
-</details>
+  - **延伸應用**：將係數由「節省時間」調整為「標準工時」，即可切換為統計各員工的工作負載。
+
+  </details>
 
 ---
 
