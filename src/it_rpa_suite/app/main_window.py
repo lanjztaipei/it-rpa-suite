@@ -888,7 +888,7 @@ class MainSidebar(tk.Frame):
         enabled = bool(self.app.background_switch_var.get())
         if enabled:
             self.background_status_label.configure(
-                text="已啟用即時來電監聽",
+                text="已啟用即時來電監看",
                 foreground="#8FE3B9",
             )
         else:

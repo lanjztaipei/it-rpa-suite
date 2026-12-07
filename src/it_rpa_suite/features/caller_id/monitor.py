@@ -182,7 +182,7 @@ class CallerIdMonitor:
         self.enabled = bool(enabled)
         if not self.enabled:
             self._last_notified_signature = None
-        logger.info("CallerIdMonitor 背景來電監聽狀態變更: enabled=%s", self.enabled)
+        logger.info("CallerIdMonitor 背景來電監看狀態變更: enabled=%s", self.enabled)
 
     def start(self) -> None:
         """Start the background UIA polling daemon thread."""
