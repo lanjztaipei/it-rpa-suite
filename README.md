@@ -47,19 +47,17 @@ flowchart LR
 
 ## 介面與實機展示
 
-### 1. 全介面導覽展示（淺色／深色雙主題）
+### A. 全介面導覽展示（淺色／深色雙主題）
 
 https://github.com/user-attachments/assets/f0f72952-9f7d-412a-baa2-2933ff3c80fe
 
-### 2. 部分功能展示：跨系統網頁操作(慢動作) + 中途背景來電識別 + 自動郵件撰寫**
+### B. 部分功能展示：跨系統網頁操作(慢動作) + 中途背景來電識別 + 自動郵件撰寫
 
 https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-## 專案詳細介紹
-
-### 專案背景（企業 IT 現場痛點）
+## A. 專案背景（企業 IT 現場痛點）
 
 在大型多廠區企業中，IT 日常維運長期面臨三大結構性瓶頸：
 
@@ -69,36 +67,25 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-### 功能模組(未核對)
-
-> 以下依業務場景完整收納自動化實作與 UX 細節。
+## B. 功能模組介紹(未核對)
 
 <details>
-<summary><strong>1. [專案起源] 設備借用、歸還與保管人反查（單手鍵盤流 + 跨分頁自動清理）</strong></summary>
+<summary><strong>1. 設備借用歸還</strong>：本專案的起源</summary>
 
-- **定位**：專案最基礎、每次大改版最先落地的核心模組，其防呆正規化與跨分頁模式隨後復用於全專案。
-- **業務痛點**：
-  - 借用設備需逐筆輸入工號與資產編號，且桌機／筆電需額外維護電腦名稱、網路模式與端點資安防護狀態。
-  - 維修需聯絡保管人時，得先查資產系統拿到工號，再到企業電話簿反查分機。
-  - 歸還最繁瑣：同仁櫃檯還機常未提供原保管人工號，工程師需先以資產編號查詢、點進新分頁明細抄出工號，再回歸還頁輸入工號勾選入庫。
+- **痛點**：該業務理論上只需要少量資訊，但實際上卻需要進行跨系統操作、填寫大量表單內容。
 - **解決方案（`features/asset_loan/`）**：
-  1. **單表單智慧分流**：依第二欄輸入內容自動判定作業模式——留白為**歸還與保管人聯查**（限單筆）、6 位數字或 REQ-xxxxxx 為**專案借用**、其餘英數工號為**短期借用**。
-  2. **資產首碼即時判斷**：依正規化後 6 碼首碼（1 桌機、2 螢幕、3 筆電）自動判定設備類型與需帶入的資安欄位設定（電腦名稱、企業內網區、端點防護啟用）。
-  3. **事前防呆與人工覆核**：送交瀏覽器前即驗證長度、格式與重複項目；填寫完畢後刻意停留在送出前確認畫面供人工最後把關，若途中異常則保留頁面供人工接手。
-- **UX 與工程細節**：
-  - **單手鍵盤流**：單筆作業只需數字鍵與 Enter，免打 IT- 或 EMP 前綴（300001 自動補為 IT-300001、101 自動補為 EMP101），免按 Tab 切換欄位。
-  - **多筆膠囊清單**：連續輸入資產編號按 Enter 即生成可個別點擊移除的標籤膠囊，並於區塊標題旁提供 ! 懸浮提示。
-  - **自動清理過渡分頁**：完成新分頁明細擷取後自動關閉暫存分頁，僅保留最終工作頁面，降低瀏覽器雜亂度。
+  1. **即時意圖判定**：無需手動切換系統，標題根據使用者輸入動態更新，送出後即進行對應操作。
+  2. **極簡輸入、單手工作**：只需操作數字與 Enter 鍵，自動補齊通用前綴與切換輸入欄位。
+  3. **已輸入清單**：多筆資產輸入後，生成可單獨移除的標籤膠囊清單。
+  4. **事前防呆與人工覆核**：送交瀏覽器前即驗證長度、格式與重複項目；填寫完畢後刻意停留在送出前確認畫面供人工最後把關，若途中異常則保留頁面供人工接手。
+https://github.com/user-attachments/assets/c64a1260-50a3-473b-93de-2712d408b801
 
 </details>
 
 <details>
-<summary><strong>2. [Hook Feature] 員工入職出庫與離職全套辦理（離職 15 分鐘 → 5 分鐘｜動態表單 + Outlook 降級）</strong></summary>
+<summary><strong>2. 入職、離職辦理</strong>：成功吸引同事開始使用的功能</summary>
 
-- **定位**：最容易吸引團隊開始使用工具的「鉤子功能（Hook Feature）」，將離職全套辦理時間由 **15 分鐘縮短至 5 分鐘**。
-- **業務痛點**：
-  - **新人到職**集中於週二上午，出庫時除了主機還須手動加配滑鼠、耳機、網路線、鍵盤、IP 話機，並逐一移除系統預設產生的冗餘項目（如背包、電腦鎖）。
-  - **員工離職**集中於週五下午且情緒通常較急迫，工程師須在排隊壓力下依序操作人事系統查核表、資產系統確認繳回設備與配件、電信系統查詢與回收分機，最後手動排版 HTML 表格信件通報權限單位停權。
+- **痛點**：該需求集中於每週特定時段且手續繁多，排隊人龍中常有情緒較急迫的同仁，櫃台壓力不小。
 - **解決方案（`features/onboarding/`）**：
   1. **四系統一鍵串聯**：自動串接資產出庫、人事離職系統、資產歸還與電信分機管理系統，同樣落實事前驗證、人工最終確認與失敗保留分頁。
   2. **動態表單與配件自動帶入**：入職輸入電腦資產編號時即時偵測——桌機（1 開頭）自動展開螢幕編號欄位並加配螢幕與鍵盤；筆電（3 開頭）自動隱藏螢幕欄位，將輸入步驟由 4 步精簡為 3 步，並自動清除預設冗餘項目與帶入標準配件（滑鼠、耳機、網路線及選配 IP 話機）。
@@ -110,9 +97,9 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>3. [老式系統穿透] 網路權限開通 NAC（雙層 iframe + Popup 攔截 + 單／雙網卡自動辨識）</strong></summary>
+<summary><strong>3. 網路權限開通</strong>：多層 iframe + Popup 攔截</summary>
 
-- **業務痛點**：企業內部 NAC 網路存取控制系統常為老式多層 `<iframe>` / frameset 架構（早期版本一度只能引入 OpenCV 圖像識別處理），且桌機（單一有線網卡）與筆電（有線 + 無線雙網卡）處理步驟不同，人工需先至資產系統查詢 MAC Address 再複製貼上逐一放行。
+- **痛點**：該企業內部系統反應較慢，要花不少時間乾等。
 - **解決方案（`features/nac_access/`）**：
   1. **跨系統自動反查 MAC**：輸入資產編號即預覽解鎖模式（1 開頭單網卡 Wired MAC、3 開頭雙網卡 Wired + Wi-Fi MAC）；執行時自動赴資產系統擷取所有對應 MAC 並關閉暫存明細分頁。
   2. **雙層 Frame 穿透定位**：在 NAC 主控台自動切換至左側導覽頁框搜尋 MAC，再定位右側主內容頁框檢查既有存取政策。
@@ -121,10 +108,10 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>4. [合規與報表] 批量信件通知（下載攔截 + 純 openpyxl 輕量解析 + BCC 防紀錄外洩）</strong></summary>
+<summary><strong>4. 批量信件通知</strong>：下載攔截 + 純 openpyxl 輕量解析 + Outlook COM（含預覽降級)</summary>
 
 - **定位**：實務上**單次節省最多時間**的功能，並透過強制密件副本（BCC）保護同仁隱私。
-- **業務痛點**：定期追蹤短期借用逾期設備（> 3 天）時，須手動登入報表中心匯出 Excel、逐欄篩選所在廠區、筆電類別與借用用途並去重，最後貼入 Outlook 寄送催還信；不僅耗時，也容易漏寄或**誤將名單填入收件人（To）／副本（CC）而洩漏同仁借用紀錄**。
+- **痛點**：定期追蹤短期借用逾期設備（> 3 天）時，須手動登入報表中心匯出 Excel、逐欄篩選所在廠區、筆電類別與借用用途並去重，最後貼入 Outlook 寄送催還信；不僅耗時，也容易漏寄或**誤將名單填入收件人（To）／副本（CC）而洩漏同仁借用紀錄**。
 - **解決方案（`features/batch_notify/` + `adapters/excel.py`）**：
   1. **廠區持久化記憶**：透過下拉選單選擇廠區（6 個廠區選項）後自動寫入 `data/settings.json`，下次開啟免重複選取。
   2. **自動化報表下載與檔案鎖定防護**：透過 Playwright 攔截報表中心匯出的 .xlsx 並存至 `data/downloads/`；覆蓋舊檔前若偵測到檔案正被 Excel 開啟（權限鎖定錯誤），立即給出明確指引。
@@ -134,10 +121,10 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>5. [累積省時最多] IT 服務台批量開單（模板管理 + <code>OO</code> 佔位符游標精準聚焦）</strong></summary>
+<summary><strong>5. IT 服務工單模板</strong>：CRUD 模板管理 + 佔位符輸入聚焦</summary>
 
 - **定位**：實務上**累積節省最多時間**的功能，大幅改善團隊工時統計失真問題並提升部門帳面績效，讓主管從客觀數據看見團隊真實負載。
-- **業務痛點**：每件日常維運理論上皆須於服務台開立工單，但每張單都需填寫請求人信箱、類型（故障需求／例行作業）、分類、子分類、細項、廠區、指派技術員、主旨與 `<iframe>` 富文本解決方案，繁瑣到同仁不願逐筆紀錄。
+- **痛點**：每件日常維運理論上皆須於服務台開立工單，但每張單都需填寫請求人信箱、類型（故障需求／例行作業）、分類、子分類、細項、廠區、指派技術員、主旨與 `<iframe>` 富文本解決方案，繁瑣到同仁不願逐筆紀錄。
 - **解決方案（`features/ticket_helper/`）**：
   1. **模板庫管理**：資料持久化於 `data/ticket_templates.json`（首次啟動自預設模板植入，原子寫入並具舊分類別名相容），支援三大分組（例行事項、設備相關、申請相關）以及新增、編輯、複製、刪除與上下排序。
   2. **多選批次佇列與 `OO` 佔位符機制**：可一次勾選多張模板送入佇列。請求人信箱或主旨支援 `OO` 動態標記（如 empOO@enterprise.local、IT-OO電腦硬體檢測）；批次送出前逐張彈出確認對話框，自動移除第一個 `OO` 並將輸入游標精準定位於該索引，工程師只需直接鍵入工號或資產編號按 Enter 即可放行，隨後由 Playwright 自動填入所有下拉選單與 `<iframe>` 富文本解決方案。
@@ -145,9 +132,9 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>6. [桌面 UIA 監聽] 背景來電即時身分識別（pywinauto + 防連發去重 + 無焦點懸浮通知）</strong></summary>
+<summary><strong>6. 背景來電識別</strong>：pywinauto + 無焦點懸浮通知</summary>
 
-- **業務痛點**：內部通訊軟體來電彈窗僅顯示分機或簡短代號，工程師在未知來電者身分下容易猶豫漏接；若臨時開網頁查電話簿，往往還沒查到電話就掛斷了。
+- **痛點**：內部通訊軟體來電彈窗僅顯示分機或簡短代號，工程師在未知來電者身分下容易猶豫漏接；若臨時開網頁查電話簿，往往還沒查到電話就掛斷了。
 - **解決方案（`features/caller_id/monitor.py`）**：
   1. **Windows 桌面 UIA 監看與防連發去重**：背景 daemon 執行緒透過 pywinauto（UIA backend）每 0.75 秒掃描桌面頂層視窗，偵測標題含 Incoming Call、來電通知、來電自 之視窗（排除自身程式視窗避免遞迴觸發），並以視窗句柄與來電代號組合去重，避免同一通來電重複連發通知。
   2. **多規則文字清洗與目錄 API 反查**：從視窗標題與控制項樹擷取候選文字，依序匹配括號內分機／工號、已知前綴剝除或 5 碼分機規則，即時查詢 `/api/directory` 取得員工完整資料。
@@ -157,9 +144,9 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>7. [團隊賦能與 AI 協作] 個人自訂工具箱、標準 SDK 與高併發 Async 實戰案例</strong></summary>
+<summary><strong>7. 個人自訂工具箱</strong>：團隊賦能與 AI 協作、標準 SDK 與高併發 Async 實戰案例</summary>
 
-- **業務痛點**：部分自動化需求處於 POC 階段、屬一次性專案（如大規模廠區搬遷）或僅少數人使用，直接寫進主程式會讓核心介面臃腫且拉長發佈週期。
+- **痛點**：部分自動化需求處於 POC 階段、屬一次性專案（如大規模廠區搬遷）或僅少數人使用，直接寫進主程式會讓核心介面臃腫且拉長發佈週期。
 - **解決方案（`features/toolbox/` + `tools/`）**：
   1. **動態掃描與隔離執行**：遞迴掃描 `tools/` 目錄下的 .py 與 .exe（自動排除更新器、SDK、範本與快取目錄），點擊即於獨立終端視窗啟動，並自動注入沙盒網址與專案根目錄環境變數。
   2. **共用標準 SDK（`tools/tool_sdk.py`）**：內建根目錄與下載目錄定位、DPAPI 憑證解密、沙盒自動探測與內嵌啟動，以及同步與非同步雙瀏覽器 Context Manager（自動回收資源並支援慢動作延遲與 TLS 設定）。
@@ -171,9 +158,9 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>8. [數據驅動管理] 量化效益儀表板（SQLite 持久化統計 + 外部權重係數）</strong></summary>
+<summary><strong>8. 量化效益儀表板</strong>：SQLite 持久化統計 + 外部權重係數</summary>
 
-- **業務痛點**：IT 日常維運常成為「隱形成本」，團隊「有做事卻難以量化」，主管難以從客觀數據掌握產出與自動化投資報酬率。
+- **痛點**：IT 日常維運常成為「隱形成本」，團隊「有做事卻難以量化」，主管難以從客觀數據掌握產出與自動化投資報酬率。
 - **解決方案（`features/dashboard/` + `adapters/storage.py`）**：
   - 每次自動化流程完成（含背景來電辨識與批量報表催還）皆寫入 `data/app.db` 的使用統計資料表（具備月份查詢索引）。
   - 透過外部化設定檔 `data/settings.json` 的權重係數矩陣（涵蓋 12 種作業係數，且升級時自動深度合併），動態加權計算「上月 vs. 本月節省分鐘數」與「上月 vs. 本月自動化開單數」並排呈現在首頁 2 張對比 KPI 卡片上，帶給團隊直觀的正向激勵。
@@ -183,19 +170,17 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 ---
 
-### 關鍵工程設計(未核對)
-
-> 以下收納本專案在併發控制、自我更新、企業資安、容錯相容與桌面 UI 工程上的實作細節。
+## C. 關鍵工程設計(未核對)
 
 <details>
-<summary><strong>[併發與自癒] Playwright 雙執行架構：Sync FIFO 佇列、Session 自癒與 Async 多分頁池</strong></summary>
+<summary><strong>Playwright 雙執行架構</strong>：Sync FIFO 佇列、Session 自癒與 Async 多分頁池</summary>
 
 - **為何需要專屬執行緒（`adapters/browser_worker.py`）**：
   - Playwright Sync API 底層依賴 greenlet 並與建立它的作業系統執行緒強制綁定，跨執行緒操作會直接報錯；若跑在 Tkinter 主執行緒又會凍結 GUI。同時每次作業重開瀏覽器並重新登入會嚴重拖慢效率。
 - **主程式設計（Sync FIFO + Lazy Init + Self-Healing）**：
   1. **延遲啟動（Lazy Initialization）**：應用程式啟動時僅開啟 AutomationWorker 背景執行緒，GUI 可瞬間開啟；直到送出第一筆任務才啟動 Microsoft Edge 並共用同一份 BrowserSession 與登入 Cookie。
   2. **序列化佇列與親和性防線**：所有任務經 FIFO 佇列依序執行，並強制檢查執行緒 ID 親和性，杜絕多任務同時競爭瀏覽器狀態。
-  3. **斷線自癒（Self-Healing）與防干擾調校**：每次開分頁前檢查瀏覽器連線狀態——即使使用者不小心手動關閉 Edge，下一次任務也會自動重建 BrowserSession 而無需重開主程式；啟動參數刻意關閉 Edge 原生翻譯提示與下載泡泡避免元素被遮擋，並透過防重複綁定的對話框監聽器統一自動處理原生 JS 彈窗（alert / confirm / prompt）。
+  3. **斷線自癒（Self-Healing）與防干擾調校**：每次開分頁前檢查瀏覽器連線狀態——即使使用者不小心手動關閉 Edge，下一次任務也會自動重建 BrowserSession 而無需重開主程式；啟動參數刻意關閉 Edge 原生翻譯提示與下載泡泡避免元素被遮擋，並透過防重複綁定的對話框監看器統一自動處理原生 JS 彈窗（alert / confirm / prompt）。
   4. **非同步回傳、失敗保留與優雅關閉**：任務透過 Future 非同步追蹤並由 GUI 輪詢進度；業務執行失敗時刻意保留當前瀏覽器分頁供人工接手，免從頭重跑；程式關閉時於背景執行緒排空佇列、取消未執行任務並依序釋放瀏覽器資源。
 - **獨立工具箱設計（Async Multi-Tab Worker Pool）**：
   - 針對高 I/O 延遲的批次表單爬取（`tools/async_form_audit_demo.py`），透過非同步瀏覽器引擎執行單次登入共享驗證 Cookie 後，以非同步佇列驅動 1–10 個分頁併發抓取，在不干擾主程式 Sync Session 的前提下最大化吞吐量。
@@ -203,7 +188,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>[維運與更新] 三階段自我更新狀態機：背景檢查、SHA-256、Staging 備份與自動回滾</strong></summary>
+<summary><strong>三階段自我更新狀態機</strong>：背景檢查、SHA-256、Staging 備份與自動回滾</summary>
 
 - **核心難題**：Windows 會鎖定執行中的 .exe 與載入中的 DLL，應用程式無法原地覆蓋自身；且更新過程若遇網路中斷、ZIP 損毀或遭竄改，極易造成用戶端程式損毀。
 - **非破壞性前景檢查（`adapters/update_checker.py`）**：
@@ -221,7 +206,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>[企業資安] 縱深防禦設計：Windows DPAPI、Fail-Fast、HTML 白名單防 XSS 與 Zip Slip</strong></summary>
+<summary><strong>資安防禦設計</strong>：Windows DPAPI、Fail-Fast、HTML 白名單防 XSS 與 Zip Slip</summary>
 
 1. **Windows DPAPI 本機帳號綁定憑證庫（`adapters/credentials_dpapi.py`）**：
    - 呼叫微軟原生 DPAPI 依當前 Windows 登入者密鑰加密帳密，並以暫存檔原子替換存於 `data/credentials.dat`（更新器版本狀態檔更進一步搭配 `fsync()` 確保落盤）。即使憑證檔遭複製到他機或其他帳號，皆無法解密。
@@ -237,7 +222,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>[離線測試基礎設施] 內建離線企業沙盒（MockEnterpriseServer 10+ 模擬端點與獨占埠號避讓）</strong></summary>
+<summary><strong>內建離線企業沙盒</strong>：MockEnterpriseServer 10+ 模擬端點與獨占埠號避讓</summary>
 
 - **架構（`src/it_rpa_suite/mock_server/`）**：
   - 採用獨占埠號的多執行緒 HTTP 伺服器，在 Windows 上刻意停用埠號重用並啟用獨占綁定，同時跨 IPv4 與 IPv6 探測可用埠號；預設綁定 http://127.0.0.1:8000，若被佔用則自動依序避讓至 8000–8020（最終退回系統隨機埠）並自動寫入 `IT_SUITE_SANDBOX_URL`。
@@ -253,11 +238,11 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>[桌面 UI 與向後相容] Per-Monitor DPI 防抖縮放、深淺色主題、設定深度合併與封裝治理</strong></summary>
+<summary><strong>全域 UI 設計</strong>：Per-Monitor DPI 防抖縮放、深淺色主題、設定深度合併與封裝治理</summary>
 
 - **Per-Monitor DPI 與 180ms 防抖縮放（`app/theme.py` + `app/main_window.py`）**：
   - 啟動前即啟用 Windows Per-Monitor DPI Awareness V2（並依 OS 版本向下相容），避免高 DPI 螢幕模糊。
-  - 以 1180×760 為基準解析度監聽視窗縮放事件，透過 **180ms 防抖（Debounce）** 與 **5% 量化級距**動態計算縮放倍率（支援 0.75×～2.00×），確保不同螢幕比例皆不裁切。
+  - 以 1180×760 為基準解析度監看視窗縮放事件，透過 **180ms 防抖（Debounce）** 與 **5% 量化級距**動態計算縮放倍率（支援 0.75×～2.00×），確保不同螢幕比例皆不裁切。
 - **語意化深淺色主題與自繪元件（`app/widgets.py`）**：
   - 內建完整的淺色與深色語意色票，點擊側邊欄頂部太陽／月亮圖示即可即時重繪全視窗與自繪 Canvas 元件（開關按鈕、現代化捲軸、下拉選單、膠囊標籤清單、無焦點來電懸浮卡、郵件預覽與確認對話框）。
 - **多人長期升級的向後相容設計**：
@@ -267,11 +252,29 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 </details>
 
+<details>
+<summary><strong>全域 UX 設計</strong>：單手鍵盤流、即時意圖偵測與人機安全邊界</summary>
+
+- **全域單手鍵盤流（免滑鼠純鍵盤工作流）**：
+  - 於區塊標題旁提供 ! 懸浮提示。
+  - **設計動機**：IT 現場工程師常需一邊接聽電話、拿取設備或操作條碼槍，因此全系統高頻模組皆貫徹「右手純鍵盤即可完成全流程」的互動準則。
+  - **跨模組一致規範**：
+    - **極簡鍵入與前綴自動補齊**：僅需輸入純數字與 Enter，系統自動補齊 `IT-`、`EMP` 等前綴並免按 Tab 切換欄位。
+    - **鏈式 Enter 推進與方向鍵切換**：以 Enter 連續加入膠囊清單或推進／放行確認框，並以左右方向鍵快速切換 PC/NB 或 Y/N 單選。
+    - **`OO` 佔位符游標精準聚焦**：批量開單確認框自動移除第一個 `OO` 並將輸入游標精準定位於該索引，直接鍵入編號按 Enter 即可放行。
+- **即時輸入意圖偵測與事前防呆**：
+  - 透過輸入欄即時監看，於鍵入當下立即判定作業意圖（如歸還聯查／專案長借／短期借用）或展開對應動態欄位（如桌機自動展開螢幕欄），並以狀態色標即時回饋，免去手動切換模式與送出後才報錯的成本。
+- **人機協作安全邊界（Human-in-the-Loop）**：
+  - 採「事前格式驗證 → 自動填表後刻意停留在送出前確認畫面供人工最終把關 → 途中異常保留瀏覽器分頁供人工接手」的三段式設計，兼顧高效率與零誤操作風險。
+- **自動清理過渡分頁**：完成新分頁明細擷取後自動關閉暫存分頁，僅保留最終工作頁面，降低瀏覽器雜亂度。
+
+</details>
+
 ---
 
-### 專案演進過程
+## D. 專案演進過程
 
-本專案並非單純的展示品，而是源於真實企業 IT 現場需求，自己利用空閒時間自發打造，從個人自動化腳本一路演進為跨廠區團隊生產力工具，並完成去敏化與工程化升級的實戰專案：
+本專案並非單純的展示品，而是源於真實企業 IT 現場需求，自己利用空閒時間打造，從個人自動化腳本一路演進為跨廠區團隊生產力工具，並完成去敏化與工程化升級的真實世界專案：
 
 | 版本 | 耗時 | 階段目標 | 關鍵技術轉折與落地成果 |
 |---|---|---|---|
