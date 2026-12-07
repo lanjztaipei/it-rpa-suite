@@ -78,7 +78,11 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
   2. **極簡輸入、單手工作**：只需操作數字與 Enter 鍵，自動補齊通用前綴與切換輸入欄位。
   3. **已輸入清單**：多筆資產輸入後，生成可單獨移除的標籤膠囊清單。
   4. **事前防呆與人工覆核**：送交瀏覽器前即驗證長度、格式與重複項目；填寫完畢後刻意停留在送出前確認畫面供人工最後把關，若途中異常則保留頁面供人工接手。
-https://github.com/user-attachments/assets/c64a1260-50a3-473b-93de-2712d408b801
+
+<p>
+  <img src="https://github.com/user-attachments/assets/afb70f32-3a22-4f5c-ad16-aae0c28b8e89" alt="設備借用歸還畫面 1" width="48%" />
+  <img src="https://github.com/user-attachments/assets/c957b07d-3b3d-4493-94e4-572022ae5bd4" alt="設備借用歸還畫面 2" width="48%" />
+</p>
 
 </details>
 
