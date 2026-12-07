@@ -173,8 +173,8 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 - <details>
   <summary><strong>設計與取捨</strong>（<code>adapters/browser_worker.py</code>、<code>features/caller_id/monitor.py</code>、<code>features/toolbox/</code>）</summary>
 
-  1. **專屬 Sync FIFO 執行緒**：所有主程式自動化任務集中由單一背景執行緒依序執行並強制校驗執行緒親和性，跨任務複用同一份 `BrowserSession` 免重複登入，再透過 `Future` + `after()` 輪詢回報 GUI 進度。
-  2. **背景監控與工具箱子行程隔離**：來電識別與更新檢查各自跑在獨立背景執行緒；外部工具箱則以 `Popen` 獨立子行程啟動，即使腳本崩潰或採用 Async 多分頁高併發，也完全不影響主程式穩定性。
+  1. **專屬 Sync FIFO 執行緒**：所有主程式自動化任務集中由單一背景執行緒依序執行，跨任務複用同一份 `BrowserSession` 免除重複登入，再透過 `Future` + `after()` 回報 GUI 進度。
+  2. **背景監控與工具箱子行程隔離**：來電識別與更新檢查各自跑在獨立背景執行緒；外部工具箱則以 `Popen` 獨立子行程啟動，即使腳本崩潰或採用 Async 多分頁高併發，也不影響主程式穩定。
   3. **斷線自癒與優雅關閉**：開分頁前自動檢查連線狀態，即使使用者手動關閉 Edge，下次任務也會自動重建 Session；關閉程式時於背景排空佇列並依序釋放瀏覽器資源。
 
   </details>
@@ -186,7 +186,7 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
   <summary><strong>設計與取捨</strong>（<code>adapters/update_checker.py</code>、<code>tools/updater/updater.py</code>、<code>adapters/paths.py</code>、<code>scripts/app.spec</code>）</summary>
 
   1. **非破壞性檢查與三階段自我更新**：背景執行緒比對版本並回傳結構化狀態（支援 CLI／環境變數／`settings.json` 覆寫來源）；確認更新後先複製更新器至安全區解除 `_internal/` 檔案鎖 → 驗證雜湊與壓縮包結構後原子切換，任一步驟異常皆立即自動還原（Rollback）`.bak` 舊版 → 最後同步最新 SDK（不覆蓋個人腳本）並乾淨重啟主程式。
-  2. **路徑隔離與冷啟動最佳化**：切分唯讀封裝資源與可寫執行期目錄（`data/`、`tools/`）；主程式刻意採 `onedir` + `noarchive=True` + `upx=False`，免去啟動時的解壓縮開銷以加快冷啟動速度。
+  2. **路徑隔離與冷啟動最佳化**：切分唯讀封裝資源與可寫執行期目錄（`data/`、`tools/`）；主程式刻意採 `onedir` + `upx=False`，免去啟動時的解壓縮開銷以加快冷啟動速度。
   3. **設定深度合併與資料遷移**：載入 `data/settings.json` 時將新版預設值與既有設定深度合併（含 12 項效益時間係數），工單模板內建分類別名對照表，確保長期升級絕不覆蓋個人偏好。
 
   </details>
