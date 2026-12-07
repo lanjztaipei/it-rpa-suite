@@ -66,7 +66,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 - **痛點**：許多流程其實只需要少量資訊，但實務上卻需要填寫大量表單內容、進行跨系統操作。
 - **解決方案（`features/asset_loan/`）**：
-  1. **即時意圖判定**：系統標題隨使用者的輸入進行動態更新，送出後即進行相對應的操作。
+  1. **三合一介面**：依輸入內容即時切換「短期借用」、「專案借用」或「歸還」，標題同步動態更新。
   2. **極簡輸入、單手工作**：只需操作數字與 Enter 鍵，自動補齊通用前綴與切換輸入欄位。
   3. **已輸入清單**：多筆資產輸入後，生成可單獨移除的氣泡清單供使用者隨時調整及確認。
 
@@ -84,11 +84,11 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 - **解決方案（`features/ticket_helper/`）**：
   1. **模板管理**：支援持久化的新增、編輯、複製、刪除與上下排序。
   2. **批次佇列**：可一次勾選多張模板送入佇列，送出後會依序執行。
-  3. **佔位符機制**：送出前彈出對話框，自動移除佔位符並將輸入游標定位於該位置，工程師只需直接鍵入後按 Enter 即可執行。
+  3. **`OO` 佔位符機制**：支援 `OO` 標記（ex: OO機房例行巡檢），送出前彈出對話框自動移除佔位符並將游標精準定位於該處，直接鍵入按 Enter 即可執行。
 
 <p>
   <img src="https://github.com/user-attachments/assets/fc061946-bb1e-486d-b5d6-295af510d324" alt="IT 服務工單模板畫面 1" width="48%" />
-  <img src="https://github.com/user-attachments/assets/01f8f0f0-4f56-40f5-b059-b60df1e1a814" alt="IT 服務工單模板畫面 2" width="48%" />
+  <img src="https://github.com/user-attachments/assets/65176735-03a7-4842-b42e-b41b4bb1601e" alt="IT 服務工單模板畫面 2" width="48%" />
 </p>
 
 </details>
@@ -100,6 +100,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 - **解決方案（`features/toolbox/` + `tools/`）**：
   1. **共用 SDK（`tools/tool_sdk.py`）**：提供路徑定位、DPAPI 憑證解密與 Sync/Async 瀏覽器管理等等。
   2. **AI-Friendly 開發範本（`tools/_tool_template.py`）**：將「SDK 匯入區」與「業務邏輯實作區」清楚切分，讓無程式背景的同事也能借助 AI 快速擴充獨立腳本。
+  3. **內建實戰範例**：`ext_provision_demo.py`（30 分鐘交付的轉廠分機自動選號設定腳本）與 `async_form_audit_demo.py`（多分頁併發爬取表單並回填 Excel）。
 </details>
 
 <details>
@@ -107,7 +108,7 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 
 - **痛點**：該需求集中於每週特定時段且手續繁多，排隊人龍中常有情緒較急迫的同仁，櫃台壓力不小。
 - **解決方案（`features/onboarding/`）**：
-  1. **多系統串聯**：自動串聯資產系統、人事系統、電信系統，並生成對應通知郵件。
+  1. **多系統串聯**：自動串聯資產系統、人事系統、電信系統，並生成對應通知郵件，將總辦理時間由 **15 分鐘縮短至 5 分鐘**，系統自動操作的同時可以進行實體資產的發出或點收。
   2. **動態表單**：即時偵測資產編號，依資產屬性自動隱藏無須輸入的欄位。
 
 </details>
@@ -187,12 +188,12 @@ https://github.com/user-attachments/assets/2f6cd1f1-86fb-43a7-84fc-5c939fea72d6
 </details>
 
 <details>
-<summary><strong>3. 資安與合規防護設計</strong>：DPAPI 憑證綁定、Fail-Fast、XSS 消毒、BCC 合規與封包校驗</summary>
+<summary><strong>3. 資安與合規防護設計</strong>：DPAPI 憑證綁定、Fail-Fast、XSS 消毒與封包校驗</summary>
 
 1. **Windows DPAPI 憑證綁定與 Fail-Fast 隔離（`adapters/credentials_dpapi.py`）**：
    - 呼叫 Windows 原生 DPAPI 綁定當前登入帳號加密帳密，以暫存檔原子替換存於 `data/credentials.dat`，跨機或更換帳號皆無法解密。
    - 正式模式（`IT_SUITE_SANDBOX_MODE=false`）下，若憑證遺失、欄位缺漏或解密失敗，主程式與外部 SDK 皆立即拋錯中止，絕不靜默退回範例帳密。
-2. **郵件 HTML 白名單消毒與 BCC 合規防洩漏（`adapters/mailer.py`）**：
+2. **郵件 HTML 白名單消毒（`adapters/mailer.py`）**：
    - 基於標準庫 `HTMLParser` 實作標籤與屬性白名單消毒器，生成本地預覽頁前完整剝除 `<script>`、`<style>`、`<iframe>`、`<object>`、`<embed>`、`on*` 事件屬性與非 `http(s)/mailto/#` 協議連結，防範本地 XSS；所有暫存 HTML 預覽檔皆於程式結束時自動刪除。
 3. **更新封包雙重防線與 TLS 嚴格校驗（`tools/updater/updater.py`、`tools/tool_sdk.py`）**：
    - 更新器以常數時間比對 **SHA-256 雜湊值**（自動讀取同目錄 `.sha256` 檔，或由 `--sha256` / `IT_SUITE_UPDATE_SHA256` 指定），並於解壓前逐一檢查壓縮成員，阻擋 `..`、絕對路徑與磁碟機代號（**Zip Slip 防護**）。
@@ -282,7 +283,7 @@ uv run python main.py        # 啟動應用程式（自動掛載本機離線沙�
 > 執行 [**start_demo_training.bat**](start_demo_training.bat) 會啟用慢動作模式，成為「可執行的標準 SOP」供新進人員學習。
 
 - **極簡依賴**：除 playwright、openpyxl、pywin32、pywinauto 外，全採 Python 標準庫。
-- **品質驗證**：CI 自動化執行 Ruff、Mypy、pip-audit 與 **70 支測試**（unit / gui / e2e）。
+- **品質驗證**：CI 自動化執行 Ruff、Mypy、pip-audit 與 **72 支測試**（unit / gui / e2e）。
 - **一鍵打包**：雙擊 [**build_release.bat**](build_release.bat) 即可編譯打包並產出 `.sha256` 校驗檔。
 
 <details>
