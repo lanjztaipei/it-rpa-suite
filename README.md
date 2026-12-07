@@ -167,60 +167,53 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 
 ## 關鍵工程設計
 
-<details>
-<summary><strong>1. 自動化執行引擎與執行緒隔離</strong>：Playwright Sync FIFO 佇列、Async 多分頁池</summary>
+### 1. 執行緒與子行程隔離架構：兼顧 GUI 流暢度與自動化穩定性
 
-- **主程式 Sync FIFO 佇列（`adapters/browser_worker.py`）**：
-  1. **專屬背景執行緒**：解決 Playwright Sync API 無法跨執行緒呼叫、放主執行緒又會凍結 Tkinter GUI 的矛盾，同時跨任務複用同一份 `BrowserSession`，免於每次任務都重複進行登入流程。
-  2. **序列化與斷線自癒（Self-Healing）**：所有任務經 FIFO 佇列依序執行並強制校驗執行緒 ID 親和性；每次開分頁前檢查連線狀態，即使使用者手動關閉 Edge，下次任務也會自動重建 Session。
-  3. **非同步追蹤與優雅關閉**：透過 `Future` 搭配 GUI 輪詢回報進度；關閉程式時於背景執行緒排空佇列、取消未執行任務並依序釋放瀏覽器資源。
-- **外部工具箱 Async 多分頁工作池（`tools/async_form_audit_demo.py`）**：
-針對高 I/O 延遲的批次爬取作業，透過非同步瀏覽器引擎單次登入共享 Cookie，以非同步佇列驅動 1～10 個分頁併發抓取，在不干擾主程式 Sync Session 的前提下最大化吞吐量。
+- **遇到的問題**：Playwright Sync API 禁止跨執行緒呼叫，放主執行緒會卡死 Tkinter 介面；同時還得背景監控來電、執行外部自訂腳本，不能互相拖累或搶佔瀏覽器狀態。
+- <details>
+  <summary><strong>設計與取捨</strong>（<code>adapters/browser_worker.py</code>、<code>features/caller_id/monitor.py</code>、<code>features/toolbox/</code>）</summary>
 
-</details>
+  1. **專屬 Sync FIFO 執行緒**：所有主程式自動化任務集中由單一背景執行緒依序執行，跨任務複用同一份 `BrowserSession` 免除重複登入，再透過 `Future` + `after()` 回報 GUI 進度。
+  2. **背景監控與工具箱子行程隔離**：來電識別與更新檢查各自跑在獨立背景執行緒；外部工具箱則以 `Popen` 獨立子行程啟動，即使腳本崩潰或採用 Async 多分頁高併發，也不影響主程式穩定。
+  3. **斷線自癒與優雅關閉**：開分頁前自動檢查連線狀態，即使使用者手動關閉 Edge，下次任務也會自動重建 Session；關閉程式時於背景排空佇列並依序釋放瀏覽器資源。
 
-<details>
-<summary><strong>2. 安全更新、封裝治理與向後相容</strong>：三階段自我更新狀態機、冷啟動封裝與設定遷移</summary>
+  </details>
 
-- **非破壞性背景檢查（`adapters/update_checker.py`）**：
-  - 於背景執行緒比對本機與更新包時間版本，回傳 6 種結構化狀態（最新版、有可用更新、缺版本紀錄、待完成更新、找不到來源、錯誤），經使用者確認後才啟動更新器並關閉主程式。
-  - **更新來源覆寫優先序**：CLI `--source-zip` / `IT_SUITE_UPDATE_ZIP` > `data/settings.json` 中的 `update_source_zip`（免重編譯即可指向共用網路磁碟）> 預設 `released/ITRPASuite.zip`。
-- **三階段自我更新（`tools/updater/updater.py`）**：解決 Windows 執行中的 `.exe` 無法覆蓋的問題。
-  1. **Stage 1（安全區交棒）**：`_internal/updater.exe` 複製自身至應用程式根目錄安全區，以重試策略交棒後立即退出，解除 `_internal/` 鎖定。
-  2. **Stage 2（Staging 驗證與原子切換）**：將更新 ZIP 複製至本機，完成雜湊與路徑安全校驗（詳見資安與合規防護設計）後，於 `.update_staging` 解壓並驗證 `ITRPASuite.exe` 與 `_internal/` 結構。接著將舊核心重命名備份為 `.bak`（附帶 10 次重試等待檔案鎖釋放），再將新版原子替換至正式路徑，**任一步驟發生例外皆立即自動還原（Rollback）舊版**。最後以原子寫入（暫存檔 + `fsync()` + 替換）記錄 `data/updating_version.txt` 並交棒新版更新器。
-  3. **Stage 3（收尾與自動重啟）**：新版更新器原子更新 `data/version.txt`，並清理標記與 `.bak` 備份。隨後強制同步最新 `tools/tool_sdk.py` 與 `tools/_tool_template.py`（僅於不存在時植入示範工具，不覆蓋個人自訂腳本）。最後清除 PyInstaller bootloader 環境變數避免子行程污染，以獨立背景行程重啟新版主程式。
-- **雙環境封裝與長期升級相容**：
-  - **路徑隔離與冷啟動最佳化（`adapters/paths.py`、`scripts/app.spec`）**：切分唯讀封裝資源與可寫執行期目錄（`data/`、`tools/`）；主程式採用 `onedir` + `noarchive=True` + `upx=False` 免去啟動解壓開銷，並避免 UPX 破壞 DLL 簽章或觸發防毒誤報。
-  - **設定深度合併與資料遷移（`adapters/storage.py`、`features/ticket_helper/service.py`）**：載入 `data/settings.json` 時將預設值與既有設定深度合併（含 12 項效益時間係數），升級新增欄位絕不覆蓋個人偏好；工單模板內建分類別名對照表，無痛相容舊版分類與群組名稱。
+### 2. 安全更新、封裝治理與向後相容：讓多人部署「更新不壞、升級不丟設定」
 
-</details>
+- **遇到的問題**：Windows 無法覆蓋執行中的 `.exe`；工具已導入多廠區多人使用，更新中斷不能把環境搞壞、升級不能覆蓋個人設定與自訂腳本，同時也得兼顧冷啟動速度。
+- <details>
+  <summary><strong>設計與取捨</strong>（<code>adapters/update_checker.py</code>、<code>tools/updater/updater.py</code>、<code>adapters/paths.py</code>、<code>scripts/app.spec</code>）</summary>
 
-<details>
-<summary><strong>3. 資安與合規防護設計</strong>：DPAPI 憑證綁定、Fail-Fast、XSS 消毒與封包校驗</summary>
+  1. **非破壞性檢查與三階段自我更新**：背景執行緒比對版本並回傳狀態；確認更新後先複製更新器至安全區解除 `_internal/` 檔案鎖 → 驗證雜湊與壓縮包結構後原子切換，任一步驟異常皆立即自動還原至舊版 → 最後同步最新 SDK（不會覆蓋個人腳本）並重啟主程式。
+  2. **路徑隔離與冷啟動最佳化**：切分唯讀封裝資源與可寫執行期目錄（`data/`、`tools/`）；主程式刻意採 `onedir` + `upx=False`，免去啟動時的解壓縮開銷以加快冷啟動速度。
+  3. **設定深度合併與資料遷移**：載入 `data/settings.json` 時將新版預設值與既有設定合併，工單模板內建分類別名對照表，確保長期升級絕不覆蓋個人偏好。
 
-1. **Windows DPAPI 憑證綁定與 Fail-Fast 隔離（`adapters/credentials_dpapi.py`）**：
-   - 呼叫 Windows 原生 DPAPI 綁定當前登入帳號加密帳密，以暫存檔原子替換存於 `data/credentials.dat`，跨機或更換帳號皆無法解密。
-   - 正式模式（`IT_SUITE_SANDBOX_MODE=false`）下，若憑證遺失、欄位缺漏或解密失敗，主程式與外部 SDK 皆立即拋錯中止，絕不靜默退回範例帳密。
-2. **郵件 HTML 白名單消毒（`adapters/mailer.py`）**：
-   - 基於標準庫 `HTMLParser` 實作標籤與屬性白名單消毒器，生成本地預覽頁前徹底移除 `<script>`、`<style>`、`<iframe>`、`<object>`、`<embed>`、`on*` 事件屬性與非 `http(s)/mailto/#` 協定連結，防範本地 XSS；所有暫存 HTML 預覽檔皆於程式結束時自動刪除。
-3. **更新封包雙重防線與 TLS 嚴格校驗（`tools/updater/updater.py`、`tools/tool_sdk.py`）**：
-   - 更新器以常數時間比對 **SHA-256 雜湊值**（自動讀取同目錄 `.sha256` 檔，或由 `--sha256` / `IT_SUITE_UPDATE_SHA256` 指定），並於解壓前逐一檢查壓縮成員，阻擋 `..`、絕對路徑與磁碟機代號（**Zip Slip 防護**）。
-   - 外部工具 SDK 預設嚴格校驗 TLS 憑證，僅於內網自簽憑證環境由使用者明確開啟 `IT_SUITE_IGNORE_HTTPS_ERRORS=true`。
+  </details>
 
-</details>
+### 3. 資安與合規防護設計：消滅內網工具的帳密、預覽與更新破口
 
-<details>
-<summary><strong>4. 介面工程與互動體驗（UI / UX）</strong>：DPI 防抖縮放、深淺色自繪元件與人機邊界</summary>
+- **遇到的問題**：企業內網工具需要保存帳密、本地預覽 HTML 郵件，也會自動拉取更新包——若圖方便採明文儲存、未過濾預覽或無校驗解壓，任何一環在企業環境都是資安破口。
+- <details>
+  <summary><strong>設計與取捨</strong>（<code>adapters/credentials_dpapi.py</code>、<code>adapters/mailer.py</code>、<code>tools/updater/updater.py</code>、<code>tools/tool_sdk.py</code>）</summary>
 
-- **Per-Monitor DPI 與 180ms 防抖縮放（`app/theme.py`、`app/main_window.py`）**：
-  - 啟動前即啟用 Windows Per-Monitor DPI Awareness V2（並向下相容舊版 OS），避免高 DPI 螢幕模糊。
-  - 以 1180×760 為基準解析度監看縮放事件，透過 **180ms 防抖（Debounce）** 與 **5% 量化級距**動態計算倍率（0.75×～2.00×），確保不同螢幕比例皆不裁切。
-- **語意化深淺色主題與自繪元件（`app/widgets.py`）**：
-  - 內建完整淺／深色主題，點擊側邊欄太陽／月亮圖示即可即時重繪全視窗與自繪 Canvas 元件（開關按鈕、捲軸、下拉選單、氣泡清單、無焦點來電懸浮卡、郵件預覽與確認對話框）。
-- **人機協作安全邊界（Human-in-the-Loop）**：
-  - 自動填表後刻意停留在送出前確認畫面供人工最終把關；若執行途中發生異常，保留當前瀏覽器分頁供人工接手免從頭重跑，兼顧高效率與零誤操作風險。
+  1. **DPAPI 憑證綁定**：呼叫 Windows 原生 DPAPI 綁定當前登入帳號加密帳密並原子寫入 `data/credentials.dat`，跨機或換帳號皆無法解密。
+  2. **郵件 HTML 白名單消毒**：基於標準庫 `HTMLParser` 實作白名單消毒器，生成本地預覽頁前徹底移除 `<script>`、`<style>`、`<iframe>`、`on*` 事件與非 `http(s)/mailto/#` 協定連結防範本地 XSS，且所有暫存預覽檔於程式結束時自動刪除。
+  3. **更新封包雙重防線與 TLS 嚴格校驗**：更新器以常數時間比對 SHA-256 雜湊值，解壓前逐一攔截 `..`、絕對路徑與磁碟機代號（Zip Slip 防護）；外部 SDK 預設嚴格校驗 TLS 憑證，僅在內網自簽憑證時由使用者明確開啟 `IT_SUITE_IGNORE_HTTPS_ERRORS=true`。
 
-</details>
+  </details>
+
+### 4. 介面工程與互動體驗（UI / UX）：克服 Tkinter 原生短板並守住安全邊界
+
+- **遇到的問題**：Tkinter 預設在高 DPI 螢幕上容易模糊、不同螢幕比例縮放常被裁切；另一方面，企業系統自動化若完全無人看管就自動送出，一旦誤操作代價極高。
+- <details>
+  <summary><strong>設計與取捨</strong>（<code>app/theme.py</code>、<code>app/main_window.py</code>、<code>app/widgets.py</code>）</summary>
+
+  1. **Per-Monitor DPI 與 180ms 防抖縮放**：啟動前即啟用 Windows Per-Monitor DPI Awareness V2；以 1180×760 為基準解析度，透過 180ms 防抖與 5% 級距動態縮放，確保不同螢幕比例皆不模糊、不裁切。
+  2. **語意化深淺色主題與自繪元件**：內建完整淺／深色主題，點擊側邊欄太陽／月亮圖示即可即時重繪全視窗與自繪 Canvas 元件（開關按鈕、捲軸、下拉選單、氣泡清單、無焦點來電懸浮卡與確認對話框）。
+  3. **人機協作安全邊界（Human-in-the-Loop）**：自動填表後刻意停留在送出前確認畫面供人工最終把關；若執行途中發生異常，保留當前瀏覽器分頁供人工接手免從頭重跑，兼顧高效率與零誤操作風險。
+
+  </details>
 
 ---
 
