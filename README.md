@@ -225,7 +225,7 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 | **v3** | 40 天 | 多人實用 | 鉤子功能生效，建立自動更新機制，正式轉型團隊工具 |
 | **v4** | 45 天 | 工程化重構 | 以 Playwright 取代 Selenium，大幅降低維護成本 |
 | **v5** | 35 天 | 轉型 GUI | 以 Tkinter / ttk 打造現代化極簡介面，進一步降低學習門檻 |
-| **v6** | 現階段 | 開源沙盒化 | Clean-room 重製，作為自己的技術儲備與展示 |
+| **v6** | 維護中 | 開源沙盒化 | Clean-room 重製，作為自己的技術儲備與展示 |
 
 <details>
 <summary><strong>展開完整演進故事與實戰反思（v1 → v6 詳細脈絡）</strong></summary>
@@ -255,7 +255,7 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 - **成果**：以 Tkinter / ttk 自訂極簡元件，建立非同步任務佇列與背景來電執行緒隔離，並以 SQLite 追蹤歷史操作與量化效益。
 - **反思與影響**：GUI 化後專案複雜度大幅提升，AI 輔助讓個人開發模式仍能維持高完成度；簡單直覺的操作流程讓新人也能快速上手，成為多廠區日常工作的主力工具。
 
-**v6：開源沙盒化（現階段）**
+**v6：開源沙盒化（維護中）**
 - **目標**：Clean-room 重建可離線展示且符合業界工程標準的開源版本。
 - **成果**：免連內網即可 100% 端對端驗證，並加入現代化品質與 CI 門檻。
 
@@ -273,18 +273,16 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 
 ## 快速開始與開發
 
-**環境需求**：Windows 10/11 · Python 3.10+（以 uv 管理，鎖定 3.12）· Microsoft Edge（未安裝可改執行 `uv run playwright install chromium`）· Classic Outlook（選配，未安裝自動降級為內建預覽）。
+**環境需求**：Windows 10/11 · Python 3.10+（uv 管理）· Microsoft Edge（或執行 `uv run playwright install chromium`）· Classic Outlook（選配，未安裝自動降級預覽）。
 
 ```powershell
 uv sync                      # 建立虛擬環境並同步依賴
-uv run python main.py        # 啟動應用程式（自動掛載本機離線沙盒於 http://127.0.0.1:8000）
+uv run python main.py        # 啟動應用程式（自動掛載本機離線沙盒）
+.\start_demo_training.bat    # （選配）啟用慢動作展示模式
+.\build_release.bat          # （選配）一鍵打包並產出 .sha256 校驗檔
 ```
 
-> 執行 [**start_demo_training.bat**](start_demo_training.bat) 會啟用慢動作模式，成為「可執行的標準 SOP」供新進人員學習。
-
-- **極簡依賴**：除 Playwright、openpyxl、pywin32、pywinauto 外，全採 Python 標準庫。
-- **品質驗證**：CI 自動化執行 Ruff、Mypy、pip-audit 與 **72 支測試**（unit / gui / e2e）。
-- **一鍵打包**：雙擊 [**build_release.bat**](build_release.bat) 即可編譯打包並產出 `.sha256` 校驗檔。
+**品質驗證**：CI 自動執行 Ruff、Mypy、pip-audit 與 **72 支測試**（unit / gui / e2e）。
 
 <details>
 <summary><strong>常用環境變數組態</strong>（完整清單見 <code>.env.example</code>）</summary>

@@ -42,3 +42,7 @@ data/
 Thumbs.db
 *.tmp
 *.bak
+
+# Local portfolio PDF export files
+readmepdf.md
+IT_RPA_Suite_作品介紹.pdf
