@@ -86,7 +86,7 @@ omit = [
 show_missing = true
 skip_covered = false
 precision = 1
-fail_under = 38
+fail_under = 55
 
 [tool.ruff]
 line-length = 100
