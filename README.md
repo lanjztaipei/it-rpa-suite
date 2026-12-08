@@ -8,7 +8,7 @@
 
 **實務落地與量化成效**
 
-1. 個人從零開始迭代，演進 6 個大版本，導入 3 個廠區，共 8 位同事的日常實務使用。
+1. 個人從零開始迭代，演進 6 個大版本，導入 3 個廠區，供 8 位同事於日常實務中使用。
 2. 由 SQLite 效益儀表板追蹤執行紀錄，每人每月節省 20+ 小時工時。
 3. 透過標準 SDK 外部工具箱，曾僅花 30 分鐘開發專屬腳本，便將原預估 1 週的人工作業壓縮至 1 天完成。
 
@@ -41,7 +41,7 @@ flowchart LR
     Caller -->|"Directory REST API"| Portals
 ```
 
-**技術棧**：Python、Playwright (Sync / Async)、Tkinter / ttk、pywinauto、pywin32 (DPAPI / Outlook COM)、openpyxl、SQLite、PyInstaller、Pytest / Ruff / Mypy、uv、GitHub Actions CI
+**使用技術**：Python、Playwright (Sync / Async)、Tkinter / ttk、pywinauto、pywin32 (DPAPI / Outlook COM)、openpyxl、SQLite、PyInstaller、Pytest / Ruff / Mypy、uv、GitHub Actions CI
 
 ---
 
@@ -76,19 +76,19 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 
   </details>
 
-### 2. IT 服務工單模板：CRUD 模板管理，大幅改善團隊績效失真問題
+### 2. IT 服務工單範本：CRUD 範本管理，大幅改善團隊績效失真問題
 
 - **痛點**：每件日常維運理論上皆須開立工單，但開單過程繁瑣到沒人願意逐筆記錄。
 - <details>
   <summary><strong>解決方案</strong>（<code>features/ticket_helper/</code>，附圖）</summary>
 
-  1. **模板管理**：支援持久化的新增、編輯、複製、刪除與上下排序。
-  2. **批次佇列**：可一次勾選多張模板送入佇列，送出後會依序執行。
+  1. **範本管理**：支援持久化的新增、編輯、複製、刪除與上下排序。
+  2. **批次佇列**：可一次勾選多張範本送入佇列，送出後會依序執行。
   3. **`OO` 佔位符機制**：支援 `OO` 標記（例如：`OO` 機房例行巡檢），送出前彈出對話框自動移除佔位符並將游標精準定位於該處，直接鍵入按 Enter 即可執行。
 
   <p>
-    <img src="https://github.com/user-attachments/assets/fc061946-bb1e-486d-b5d6-295af510d324" alt="IT 服務工單模板畫面 1" width="48%" />
-    <img src="https://github.com/user-attachments/assets/65176735-03a7-4842-b42e-b41b4bb1601e" alt="IT 服務工單模板畫面 2" width="48%" />
+    <img src="https://github.com/user-attachments/assets/fc061946-bb1e-486d-b5d6-295af510d324" alt="IT 服務工單範本畫面 1" width="48%" />
+    <img src="https://github.com/user-attachments/assets/65176735-03a7-4842-b42e-b41b4bb1601e" alt="IT 服務工單範本畫面 2" width="48%" />
   </p>
 
   </details>
@@ -101,13 +101,13 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 
   1. **共用 SDK（`tools/tool_sdk.py`）**：提供路徑定位、DPAPI 憑證解密與 Sync / Async 瀏覽器管理等等。
   2. **AI-Friendly 開發範本（`tools/_tool_template.py`）**：將「SDK 匯入區」與「業務邏輯實作區」清楚切分，讓無程式背景的同事也能借助 AI 快速擴充獨立腳本。
-  3. **內建實戰範例**：`ext_provision_demo.py`（30 分鐘交付的轉廠分機自動選號設定腳本）與 `async_form_audit_demo.py`（多分頁併發爬取表單並回填 Excel）。
+  3. **內建實戰範例**：`ext_provision_demo.py`（30 分鐘交付的轉廠分機自動選號設定腳本）與 `async_form_audit_demo.py`（多分頁並行爬取表單並回填 Excel）。
 
   </details>
 
 ### 4. 入職、離職辦理：多系統串聯，成為鉤子功能 Hook Feature
 
-- **痛點**：該需求集中於每週特定時段且手續繁多，排隊人龍中常有情緒較急迫的同仁，櫃台壓力不小。
+- **痛點**：該需求集中於每週特定時段且手續繁多，排隊人龍中常有情緒較急迫的同仁，櫃檯壓力不小。
 - <details>
   <summary><strong>解決方案</strong>（<code>features/onboarding/</code>）</summary>
 
@@ -123,7 +123,7 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
   <summary><strong>解決方案</strong>（<code>features/nac_access/</code>）</summary>
 
   1. **低風險免確認流程**：低風險項目直接一鍵完成，不用人工最後確認，徹底解放時間。
-  2. **Headless 模式**：完全背景執行，無畫面佔用。展示版為便於觀察流程，改為前景執行。
+  2. **Headless 模式**：完全背景執行，無畫面佔用。目前為便於觀察流程，改為前景執行。
 
   </details>
 
@@ -145,7 +145,7 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
   <summary><strong>解決方案</strong>（<code>features/caller_id/monitor.py</code>）</summary>
 
   1. **Windows 桌面監看**：背景執行緒透過 pywinauto 週期性掃描桌面頂層視窗以偵測來電。
-  2. **不搶焦點懸浮卡片**：於螢幕右上角顯示置頂卡片，數秒後自動關閉且不中斷當前鍵盤輸入。
+  2. **不搶焦點懸浮卡片**：於螢幕右上角顯示置頂卡片，數秒後自動關閉且不中斷目前鍵盤輸入。
   3. **隨時啟閉**：因原版的來電識別功能打擾較嚴重，故提供開關讓使用者自行決定是否使用。
 
   </details>
@@ -158,8 +158,7 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 
   1. **執行紀錄持久化**：每次自動化流程完成後皆將相關資訊寫入 `data/app.db` 的使用統計資料表。
   2. **權重係數換算**：透過 `data/settings.json` 的係數矩陣，計算節省分鐘數與開單數，帶給團隊正向激勵。
-
-  - **延伸應用**：將係數由「節省時間」調整為「標準工時」，即可切換為統計各員工的工作負載。
+  3. **延伸應用**：將係數由「節省時間」調整為「標準工時」，即可切換為統計各員工的工作負載。
 
   </details>
 
@@ -173,8 +172,8 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 - <details>
   <summary><strong>設計與取捨</strong>（<code>adapters/browser_worker.py</code>、<code>features/caller_id/monitor.py</code>、<code>features/toolbox/</code>）</summary>
 
-  1. **專屬 Sync FIFO 執行緒**：所有主程式自動化任務集中由單一背景執行緒依序執行，跨任務複用同一份 `BrowserSession` 免除重複登入，再透過 `Future` + `after()` 回報 GUI 進度。
-  2. **背景監控與工具箱子行程隔離**：來電識別與更新檢查各自跑在獨立背景執行緒；外部工具箱則以 `Popen` 獨立子行程啟動，即使腳本崩潰或採用 Async 多分頁高併發，也不影響主程式穩定。
+  1. **專屬 Sync FIFO 執行緒**：所有主程式自動化任務集中由單一背景執行緒依序執行，跨任務共用同一份 `BrowserSession` 免除重複登入，再透過 `Future` + `after()` 回報 GUI 進度。
+  2. **背景監控與工具箱子行程隔離**：來電識別與更新檢查各自跑在獨立背景執行緒；外部工具箱則以 `Popen` 獨立子行程啟動，即使腳本異常中止或採用 Async 多分頁高並行，也不影響主程式穩定。
   3. **斷線自癒與優雅關閉**：開分頁前自動檢查連線狀態，即使使用者手動關閉 Edge，下次任務也會自動重建 Session；關閉程式時於背景排空佇列並依序釋放瀏覽器資源。
 
   </details>
@@ -185,21 +184,21 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 - <details>
   <summary><strong>設計與取捨</strong>（<code>adapters/update_checker.py</code>、<code>tools/updater/updater.py</code>、<code>adapters/paths.py</code>、<code>scripts/app.spec</code>）</summary>
 
-  1. **非破壞性檢查與三階段自我更新**：背景執行緒比對版本並回傳狀態；確認更新後先複製更新器至安全區解除 `_internal/` 檔案鎖 → 驗證雜湊與壓縮包結構後原子切換，任一步驟異常皆立即自動還原至舊版 → 最後同步最新 SDK（不會覆蓋個人腳本）並重啟主程式。
+  1. **非破壞性檢查與三階段自我更新**：背景執行緒比對版本並回傳狀態；確認更新後先複製更新器至安全區解除 `_internal/` 檔案鎖 → 驗證雜湊與壓縮檔結構後原子切換，任一步驟異常皆立即自動還原至舊版 → 最後同步最新 SDK（不會覆蓋個人腳本）並重啟主程式。
   2. **路徑隔離與冷啟動最佳化**：切分唯讀封裝資源與可寫執行期目錄（`data/`、`tools/`）；主程式刻意採 `onedir` + `upx=False`，免去啟動時的解壓縮開銷以加快冷啟動速度。
-  3. **設定深度合併與資料遷移**：載入 `data/settings.json` 時將新版預設值與既有設定合併，工單模板內建分類別名對照表，確保長期升級絕不覆蓋個人偏好。
+  3. **設定深度合併與資料遷移**：載入 `data/settings.json` 時將新版預設值與既有設定合併，工單範本內建分類別名對照表，確保長期升級絕不覆蓋個人偏好。
 
   </details>
 
 ### 3. 資安與合規防護設計：消滅內網工具的帳密、預覽與更新破口
 
-- **遇到的問題**：企業內網工具需要保存帳密、本地預覽 HTML 郵件，也會自動拉取更新包——若圖方便採明文儲存、未過濾預覽或無校驗解壓，任何一環在企業環境都是資安破口。
+- **遇到的問題**：企業內網工具需要保存帳密、本機預覽 HTML 郵件，也會自動下載更新檔——若圖方便採明文儲存、未過濾預覽或無校驗解壓縮，任何一環在企業環境都是資安破口。
 - <details>
   <summary><strong>設計與取捨</strong>（<code>adapters/credentials_dpapi.py</code>、<code>adapters/mailer.py</code>、<code>tools/updater/updater.py</code>、<code>tools/tool_sdk.py</code>）</summary>
 
-  1. **DPAPI 憑證綁定**：呼叫 Windows 原生 DPAPI 綁定當前登入帳號加密帳密並原子寫入 `data/credentials.dat`，跨機或換帳號皆無法解密。
-  2. **郵件 HTML 白名單消毒**：基於標準庫 `HTMLParser` 實作白名單消毒器，生成本地預覽頁前徹底移除 `<script>`、`<style>`、`<iframe>`、`on*` 事件與非 `http(s)/mailto/#` 協定連結防範本地 XSS，且所有暫存預覽檔於程式結束時自動刪除。
-  3. **更新封包雙重防線與 TLS 嚴格校驗**：更新器以常數時間比對 SHA-256 雜湊值，解壓前逐一攔截 `..`、絕對路徑與磁碟機代號（Zip Slip 防護）；外部 SDK 預設嚴格校驗 TLS 憑證，僅在內網自簽憑證時由使用者明確開啟 `IT_SUITE_IGNORE_HTTPS_ERRORS=true`。
+  1. **DPAPI 憑證綁定**：呼叫 Windows 原生 DPAPI 綁定目前登入帳號加密帳密並原子寫入 `data/credentials.dat`，跨機或換帳號皆無法解密。
+  2. **郵件 HTML 白名單過濾**：基於標準庫 `HTMLParser` 實作白名單過濾器，生成本機預覽頁前徹底移除 `<script>`、`<style>`、`<iframe>`、`on*` 事件與非 `http(s)/mailto/#` 協定連結防範本機 XSS，且所有暫存預覽檔於程式結束時自動刪除。
+  3. **更新封包雙重防線與 TLS 嚴格校驗**：更新器以常數時間比對 SHA-256 雜湊值，解壓縮前逐一攔截 `..`、絕對路徑與磁碟機代號（Zip Slip 防護）；外部 SDK 預設嚴格校驗 TLS 憑證，僅在內網自簽憑證時由使用者明確開啟 `IT_SUITE_IGNORE_HTTPS_ERRORS=true`。
 
   </details>
 
@@ -210,8 +209,8 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
   <summary><strong>設計與取捨</strong>（<code>app/theme.py</code>、<code>app/main_window.py</code>、<code>app/widgets.py</code>）</summary>
 
   1. **Per-Monitor DPI 與 180ms 防抖縮放**：啟動前即啟用 Windows Per-Monitor DPI Awareness V2；以 1180×760 為基準解析度，透過 180ms 防抖與 5% 級距動態縮放，確保不同螢幕比例皆不模糊、不裁切。
-  2. **語意化深淺色主題與自繪元件**：內建完整淺／深色主題，點擊側邊欄太陽／月亮圖示即可即時重繪全視窗與自繪 Canvas 元件（開關按鈕、捲軸、下拉選單、氣泡清單、無焦點來電懸浮卡與確認對話框）。
-  3. **人機協作安全邊界（Human-in-the-Loop）**：自動填表後刻意停留在送出前確認畫面供人工最終把關；若執行途中發生異常，保留當前瀏覽器分頁供人工接手免從頭重跑，兼顧高效率與零誤操作風險。
+  2. **語意化深淺色主題與自繪元件**：內建完整淺／深色主題，點擊側邊欄太陽／月亮圖示即可即時重繪全視窗與自訂元件（含 Canvas 自繪開關／捲軸／氣泡清單，以及客製下拉選單與確認對話框）。
+  3. **人機協作安全邊界（Human-in-the-Loop）**：自動填表後刻意停留在送出前確認畫面供人工最終把關；若執行途中發生異常，保留目前瀏覽器分頁供人工接手免從頭重跑，兼顧高效率與零誤操作風險。
 
   </details>
 
@@ -243,7 +242,7 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 
 **v3：實務部署、多人使用（耗時 40 天）**
 - **目標**：從個人工具跨入多人實務部署，解決版本派發、環境相容性問題。
-- **成果**：建立自動發佈與更新機制，並擴充更多常用功能。
+- **成果**：建立自動發布與更新機制，並擴充更多常用功能。
 - **反思與影響**：工具成為團隊幫手，同事實際使用後的回饋帶來更多靈感與盲點修正。
 
 **v4：模組化、工程化重構（耗時 45 天）**
@@ -257,7 +256,7 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 - **反思與影響**：GUI 化後專案複雜度大幅提升，AI 輔助讓個人開發模式仍能維持高完成度；簡單直覺的操作流程讓新人也能快速上手，成為多廠區日常工作的主力工具。
 
 **v6：開源沙盒化（現階段）**
-- **目標**：Clean room 重建可離線展示且符合業界工程標準的開源版本。
+- **目標**：Clean-room 重建可離線展示且符合業界工程標準的開源版本。
 - **成果**：免連內網即可 100% 端對端驗證，並加入現代化品質與 CI 門檻。
 
 </details>
@@ -266,7 +265,7 @@ https://github.com/user-attachments/assets/d65a9828-0e54-47fa-bfc6-42c0d7c47697
 <summary><strong>潛在擴展方向與技術展望</strong></summary>
 
 - **單點重試與斷點續跑**：當企業系統出現異常時，針對失敗節點自動重試，減少人工介入。
-- **視覺化時間排程分析**：延伸分析 SQLite 歷史紀錄中的工作量與時段分佈以協助排程。
+- **視覺化時間排程分析**：延伸分析 SQLite 歷史紀錄中的工作量與時段分布以協助排程。
 
 </details>
 
@@ -295,7 +294,7 @@ uv run python main.py        # 啟動應用程式（自動掛載本機離線沙�
 | `IT_SUITE_SANDBOX_MODE` | `true` | `true` 允許沙盒範例帳密；`false` 進入正式模式（缺憑證或解密失敗立即報錯） |
 | `IT_SUITE_SANDBOX_URL` | `http://127.0.0.1:8000` | 本機沙盒位址，埠號衝突時自動遞增避讓 |
 | `IT_SUITE_SLOW_MO` | `0` | Playwright 慢動作延遲（毫秒，展示／教學建議設為 `400`～`600`） |
-| `IT_SUITE_UPDATE_ZIP` | `released/ITRPASuite.zip` | 覆寫自動更新來源壓縮包路徑（可搭配 `IT_SUITE_UPDATE_SHA256`） |
+| `IT_SUITE_UPDATE_ZIP` | `released/ITRPASuite.zip` | 覆寫自動更新來源壓縮檔路徑（可搭配 `IT_SUITE_UPDATE_SHA256`） |
 
 </details>
 
@@ -307,8 +306,8 @@ it-rpa-suite/
 ├── main.py                  # 主程式進入點
 ├── pyproject.toml           # 套件依賴與工具設定
 ├── start_demo_training.bat  # 慢速展示／新人訓練啟動腳本
-├── build_release.bat        # 一鍵打包發佈腳本
-├── scripts/                 # PyInstaller 封裝與發佈腳本
+├── build_release.bat        # 一鍵打包發布腳本
+├── scripts/                 # PyInstaller 封裝與發布腳本
 ├── assets/                  # 預設種子設定、範例報表與圖示
 ├── src/it_rpa_suite/        # 主程式套件（View / Service / Adapter 分層）
 │   ├── app/                 # GUI 框架、深淺色主題與自繪元件
