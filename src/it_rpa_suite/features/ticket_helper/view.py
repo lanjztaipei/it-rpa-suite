@@ -23,6 +23,8 @@ from it_rpa_suite.app.widgets import (
     create_modern_entry,
     create_primary_button,
     create_secondary_button,
+    is_widget_alive,
+    poll_future,
     show_confirm_dialog,
 )
 from it_rpa_suite.features.ticket_helper.service import (
@@ -971,7 +973,7 @@ class TicketHelperView(ttk.Frame):
 
     def _on_selection_mousewheel(self, event: Any) -> str:
         try:
-            if not self._is_view_alive() or not self.selection_canvas.winfo_exists():
+            if not is_widget_alive(self) or not self.selection_canvas.winfo_exists():
                 return "break"
             if self.selection_bubble_list.winfo_reqheight() <= self.selection_canvas.winfo_height():
                 return "break"
@@ -1218,7 +1220,7 @@ class TicketHelperView(ttk.Frame):
 
     def _on_mousewheel(self, event: Any) -> None:
         try:
-            if not self._is_view_alive() or not self.card_canvas.winfo_exists():
+            if not is_widget_alive(self) or not self.card_canvas.winfo_exists():
                 return
             self.card_canvas.yview_scroll(int(-event.delta / 120), "units")
         except tk.TclError:
@@ -1319,7 +1321,7 @@ class TicketHelperView(ttk.Frame):
                 else:
                     remapped.append(sel)
             self.selected_template_indices[:] = remapped
-            self._refresh_tree(selected_index=target_index)
+            self._refresh_template_view(selected_index=target_index)
         except Exception as exc:
             logger.exception("移動工單模板順序失敗")
             messagebox.showerror("排序失敗", str(exc), parent=self)
@@ -1404,9 +1406,9 @@ class TicketHelperView(ttk.Frame):
             logger.exception("載入工單模板失敗")
             self.templates = []
             messagebox.showerror("載入模板失敗", str(exc), parent=self)
-        self._refresh_tree()
+        self._refresh_template_view()
 
-    def _refresh_tree(self, selected_index: int | None = None) -> None:
+    def _refresh_template_view(self, selected_index: int | None = None) -> None:
         if selected_index is not None and 0 <= selected_index < len(self.templates):
             self.selected_index = selected_index
         elif self.selected_index is not None and self.selected_index >= len(self.templates):
@@ -1502,7 +1504,7 @@ class TicketHelperView(ttk.Frame):
                 self.repository.update_template(index, template)
                 self.active_group = dialog.result_group
                 self.templates = self.repository.load_templates()
-                self._refresh_tree(index)
+                self._refresh_template_view(index)
             except Exception as exc:
                 logger.exception("編輯工單模板失敗")
                 messagebox.showerror("編輯失敗", str(exc), parent=self)
@@ -1574,47 +1576,31 @@ class TicketHelperView(ttk.Frame):
                 f"瀏覽器自動化：正在執行服務台批次開單（共 {len(prepared_templates)} 筆）...",
                 state="running",
             )
-            self._toplevel.after(180, self._poll_future)
+            poll_future(
+                toplevel=self._toplevel,
+                view=self,
+                app=self.app,
+                future=self.current_future,
+                on_before_finish=lambda alive: self._set_running_state(False) if alive else None,
+                on_result=lambda res, alive: self._handle_result(res, view_alive=alive),
+                on_error=self._handle_future_error,
+                on_finally=self._finalize_future,
+            )
         finally:
             self._is_preparing = False
-            if self.current_future is None and self._is_view_alive():
+            if self.current_future is None and is_widget_alive(self):
                 self.run_button.configure(text="執行批次開單")
                 self._on_selection_changed()
 
-    def _is_view_alive(self) -> bool:
-        try:
-            return bool(self.winfo_exists())
-        except tk.TclError:
-            return False
+    def _handle_future_error(self, exc: Exception, view_alive: bool) -> None:
+        logger.exception("取得批次開單結果失敗")
+        self.app.update_browser_status("瀏覽器自動化：批次開單執行失敗", state="off")
+        messagebox.showerror("執行失敗", str(exc), parent=self if view_alive else self._toplevel)
 
-    def _poll_future(self) -> None:
-        if self.current_future is None or getattr(self.app, "closing", False):
-            return
-        if not self.current_future.done():
-            try:
-                if self._toplevel.winfo_exists():
-                    self._toplevel.after(180, self._poll_future)
-            except tk.TclError:
-                pass
-            return
-
-        view_alive = self._is_view_alive()
+    def _finalize_future(self, view_alive: bool) -> None:
+        self.current_future = None
         if view_alive:
-            self._set_running_state(False)
-        try:
-            result = self.current_future.result()
-        except Exception as exc:
-            logger.exception("取得批次開單結果失敗")
-            self.app.update_browser_status("瀏覽器自動化：批次開單執行失敗", state="off")
-            messagebox.showerror(
-                "執行失敗", str(exc), parent=self if view_alive else self._toplevel
-            )
-        else:
-            self._handle_result(result, view_alive=view_alive)
-        finally:
-            self.current_future = None
-            if view_alive:
-                self._on_selection_changed()
+            self._on_selection_changed()
 
     def _handle_result(self, result: Any, *, view_alive: bool = True) -> None:
         dialog_parent = self if view_alive else self._toplevel
