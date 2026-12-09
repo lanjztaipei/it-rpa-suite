@@ -8,7 +8,7 @@ from tkinter import messagebox, ttk
 from typing import Any
 
 from it_rpa_suite.adapters.logger import get_logger
-from it_rpa_suite.adapters.result import ServiceResult
+from it_rpa_suite.adapters.result import ServiceResult, validate_asset_tag
 from it_rpa_suite.app.theme import FONT_FAMILY, configure_ui_styles, scale
 from it_rpa_suite.app.widgets import (
     create_info_tooltip,
@@ -19,7 +19,6 @@ from it_rpa_suite.app.widgets import (
 from it_rpa_suite.features.nac_access.service import (
     preview_nac_unlock_mode,
     run_nac_unlock,
-    validate_nac_asset_input,
 )
 
 logger = get_logger(__name__)
@@ -195,7 +194,7 @@ class NacAccessView(ttk.Frame):
             self.app.set_global_status("目前已有網路權限開通工作正在執行中")
             return
 
-        val = validate_nac_asset_input(self.asset_tag_var.get())
+        val = validate_asset_tag(self.asset_tag_var.get())
         if not val.valid:
             self._set_status(val.message, self.color_error)
             messagebox.showwarning("資產編號格式錯誤", val.message, parent=self)

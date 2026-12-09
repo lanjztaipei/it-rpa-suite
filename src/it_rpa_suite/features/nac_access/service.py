@@ -14,9 +14,7 @@ from it_rpa_suite.adapters.credentials_dpapi import (
 from it_rpa_suite.adapters.logger import get_logger
 from it_rpa_suite.adapters.result import (
     ServiceResult,
-    ValidationResult,
     normalize_asset_tag,
-    validate_asset_tag,
 )
 from it_rpa_suite.adapters.storage import AppStorage
 from it_rpa_suite.features.asset_loan.service import login_portal_if_needed
@@ -48,11 +46,6 @@ def preview_nac_unlock_mode(raw_asset_tag: str) -> tuple[str, str]:
     if digits.startswith("3"):
         return "雙網卡 (Wired + Wi-Fi MAC)", "success"
     return "單網卡 (Wired MAC)", "info"
-
-
-def validate_nac_asset_input(raw_asset_tag: str) -> ValidationResult:
-    """Validate an asset tag for network access unlock."""
-    return validate_asset_tag(raw_asset_tag)
 
 
 def login_nac_if_needed(

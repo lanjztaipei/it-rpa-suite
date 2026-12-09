@@ -142,7 +142,7 @@ class ToolboxView(ttk.Frame):
             app, "colors", getattr(parent.winfo_toplevel(), "theme_colors", {})
         )
         self._configure_styles(parent)
-        super().__init__(parent, style="Toolbox.Page.TFrame", padding=self.s(24))
+        super().__init__(parent, style="Content.TFrame", padding=self.s(24))
 
         paths = getattr(app, "paths", None) or get_app_paths()
         self.search_dir: Path = Path(paths.tools_dir)
@@ -171,14 +171,7 @@ class ToolboxView(ttk.Frame):
         muted_color = self.colors.get("text_secondary", "#667085")
         pressed_color = self.colors.get("button_pressed", "#E9EEF5")
 
-        style.configure("Toolbox.Page.TFrame", background=page_bg)
         style.configure("Toolbox.Card.TFrame", background=card_bg)
-        style.configure(
-            "Toolbox.Title.TLabel",
-            background=page_bg,
-            foreground=text_color,
-            font=(FONT_FAMILY, self.s(22), "bold"),
-        )
         style.configure(
             "Toolbox.Subtitle.TLabel",
             background=page_bg,
@@ -210,7 +203,7 @@ class ToolboxView(ttk.Frame):
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
 
-        self.content_frame = ttk.Frame(self, style="Toolbox.Page.TFrame")
+        self.content_frame = ttk.Frame(self, style="Content.TFrame")
         self.content_frame.grid(row=0, column=0)
         self.content_frame.columnconfigure(0, weight=1)
 
@@ -218,14 +211,14 @@ class ToolboxView(ttk.Frame):
         self._build_tool_cards()
 
     def _build_header(self) -> None:
-        header = ttk.Frame(self.content_frame, style="Toolbox.Page.TFrame")
+        header = ttk.Frame(self.content_frame, style="Content.TFrame")
         header.grid(row=0, column=0, sticky="ew", pady=(0, self.s(18)))
         header.columnconfigure(0, weight=1)
 
         ttk.Label(
             header,
             text="個人自訂工具箱",
-            style="Toolbox.Title.TLabel",
+            style="Title.TLabel",
             anchor="center",
         ).grid(row=0, column=0, sticky="ew")
 
