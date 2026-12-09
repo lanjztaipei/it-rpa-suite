@@ -192,28 +192,29 @@ class MainWindow:
         )
         self._rebuild_for_scale()
 
+    def _rebuild_ui(self) -> None:
+        active_key = getattr(getattr(self, "sidebar", None), "active_item_key", None) or "dashboard"
+        self._configure_style()
+        self.current_view = None
+
+        for attr in ("application_frame", "status_bar"):
+            widget = getattr(self, attr, None)
+            if widget is not None:
+                try:
+                    widget.destroy()
+                except tk.TclError:
+                    pass
+
+        self._build_application_container()
+        self._navigate_by_key(active_key)
+
     def _rebuild_for_scale(self) -> None:
         if self._is_rebuilding_for_resize or self.closing:
             return
 
         self._is_rebuilding_for_resize = True
         try:
-            active_key = (
-                getattr(getattr(self, "sidebar", None), "active_item_key", None) or "dashboard"
-            )
-            self._configure_style()
-            self.current_view = None
-
-            for attr in ("application_frame", "status_bar"):
-                widget = getattr(self, attr, None)
-                if widget is not None:
-                    try:
-                        widget.destroy()
-                    except tk.TclError:
-                        pass
-
-            self._build_application_container()
-            self._navigate_by_key(active_key)
+            self._rebuild_ui()
         except Exception:
             logger.exception("依照視窗大小重新縮放介面失敗")
         finally:
@@ -282,24 +283,11 @@ class MainWindow:
     # ------------------------------------------------------------------
     def toggle_theme(self) -> None:
         """Toggle between light and dark themes, persist to settings.json, and rebuild UI."""
-        active_key = getattr(getattr(self, "sidebar", None), "active_item_key", None) or "dashboard"
         self.is_dark_mode = not self.is_dark_mode
         self.storage.set_dark_mode(self.is_dark_mode)
         self.theme.set_dark_mode(self.is_dark_mode)
         self.root.configure(background=self.colors["background"])
-        self._configure_style()
-
-        self.current_view = None
-        for attr in ("application_frame", "status_bar"):
-            widget = getattr(self, attr, None)
-            if widget is not None:
-                try:
-                    widget.destroy()
-                except tk.TclError:
-                    pass
-
-        self._build_application_container()
-        self._navigate_by_key(active_key)
+        self._rebuild_ui()
 
     def get_theme_icon_path(self) -> str:
         filename = "moon.png" if self.is_dark_mode else "sun.png"
@@ -616,20 +604,13 @@ class MainWindow:
             env = os.environ.copy()
             env["IT_SUITE_UPDATE_ZIP"] = str(source_zip)
 
-            if updater_exe.exists():
-                subprocess.Popen(
-                    [str(updater_exe)],
-                    cwd=str(self.paths.base_dir),
-                    creationflags=creation_flags,
-                    env=env,
-                )
-            else:
-                subprocess.Popen(
-                    [sys.executable, str(updater_py)],
-                    cwd=str(self.paths.base_dir),
-                    creationflags=creation_flags,
-                    env=env,
-                )
+            cmd = [str(updater_exe)] if updater_exe.exists() else [sys.executable, str(updater_py)]
+            subprocess.Popen(
+                cmd,
+                cwd=str(self.paths.base_dir),
+                creationflags=creation_flags,
+                env=env,
+            )
         except Exception as exc:
             logger.exception("啟動更新程式失敗")
             messagebox.showerror("啟動更新失敗", f"無法啟動更新程式：\n{exc}", parent=self.root)
