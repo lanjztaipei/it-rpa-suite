@@ -502,28 +502,20 @@ class Updater:
         else:
             LOGGER.info("已建立 tools 資料夾：%s", p.tools_dir)
 
-        if not p.tool_sdk_source.is_file():
-            LOGGER.warning("找不到內建工具 SDK 範本：%s", p.tool_sdk_source)
-        else:
-            target_existed = p.tool_sdk_target.exists()
-            shutil.copy2(p.tool_sdk_source, p.tool_sdk_target)
-
-            if target_existed:
-                LOGGER.info("已同步更新 tools/tool_sdk.py：%s", p.tool_sdk_target)
-            else:
-                LOGGER.info("已複製初始 tools/tool_sdk.py：%s", p.tool_sdk_target)
-
         bundled_tools_dir = p.internal_dir / "tools"
         for filename in ALWAYS_SYNC_TOOL_FILES:
-            if filename == "tool_sdk.py":
+            source_file = (
+                p.tool_sdk_source if filename == "tool_sdk.py" else bundled_tools_dir / filename
+            )
+            target_file = p.tool_sdk_target if filename == "tool_sdk.py" else p.tools_dir / filename
+            if not source_file.is_file():
+                if filename == "tool_sdk.py":
+                    LOGGER.warning("找不到內建工具 SDK 範本：%s", source_file)
                 continue
-            source_file = bundled_tools_dir / filename
-            target_file = p.tools_dir / filename
-            if source_file.is_file():
-                existed = target_file.exists()
-                shutil.copy2(source_file, target_file)
-                action = "同步更新" if existed else "複製初始"
-                LOGGER.info("已%s tools/%s：%s", action, filename, target_file)
+            existed = target_file.exists()
+            shutil.copy2(source_file, target_file)
+            action = "同步更新" if existed else "複製初始"
+            LOGGER.info("已%s tools/%s：%s", action, filename, target_file)
 
         for filename in SEED_IF_MISSING_TOOL_FILES:
             source_file = bundled_tools_dir / filename

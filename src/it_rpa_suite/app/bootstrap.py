@@ -32,6 +32,31 @@ def set_window_icon(root: tk.Tk, paths: AppPaths) -> None:
         logger.exception("設定視窗圖示失敗")
 
 
+def _stop_background_services(
+    *,
+    automation_worker: Any = None,
+    caller_monitor: Any = None,
+    mock_server: Any = None,
+    caller_timeout: float = 3.0,
+    worker_timeout: float = 10.0,
+    log_errors: bool = False,
+) -> None:
+    """Stop active background services (caller monitor, automation worker, mock server)."""
+    steps: tuple[tuple[Any, str, dict[str, Any]], ...] = (
+        (caller_monitor, "stop", {"timeout": caller_timeout}),
+        (automation_worker, "shutdown", {"wait": True, "timeout": worker_timeout}),
+        (mock_server, "stop", {}),
+    )
+    for service, method_name, kwargs in steps:
+        if service is None or not hasattr(service, method_name):
+            continue
+        try:
+            getattr(service, method_name)(**kwargs)
+        except Exception:
+            if log_errors:
+                logger.exception("關閉背景服務時發生錯誤")
+
+
 def shutdown_application(
     root: tk.Tk | None,
     automation_worker: Any = None,
@@ -43,14 +68,14 @@ def shutdown_application(
 
     def perform_shutdown() -> None:
         try:
-            if caller_monitor is not None and hasattr(caller_monitor, "stop"):
-                caller_monitor.stop(timeout=3.0)
-            if automation_worker is not None and hasattr(automation_worker, "shutdown"):
-                automation_worker.shutdown(wait=True, timeout=10.0)
-            if mock_server is not None and hasattr(mock_server, "stop"):
-                mock_server.stop()
-        except Exception:
-            logger.exception("關閉背景服務時發生錯誤")
+            _stop_background_services(
+                automation_worker=automation_worker,
+                caller_monitor=caller_monitor,
+                mock_server=mock_server,
+                caller_timeout=3.0,
+                worker_timeout=10.0,
+                log_errors=True,
+            )
         finally:
             if root is not None:
                 try:
@@ -158,18 +183,10 @@ def main(auto_close_ms: int | None = None) -> None:
             except Exception:
                 pass
     finally:
-        if caller_monitor is not None and hasattr(caller_monitor, "stop"):
-            try:
-                caller_monitor.stop(timeout=2.0)
-            except Exception:
-                pass
-        if automation_worker is not None and hasattr(automation_worker, "shutdown"):
-            try:
-                automation_worker.shutdown(wait=True, timeout=5.0)
-            except Exception:
-                pass
-        if mock_server is not None and hasattr(mock_server, "stop"):
-            try:
-                mock_server.stop()
-            except Exception:
-                pass
+        _stop_background_services(
+            automation_worker=automation_worker,
+            caller_monitor=caller_monitor,
+            mock_server=mock_server,
+            caller_timeout=2.0,
+            worker_timeout=5.0,
+        )

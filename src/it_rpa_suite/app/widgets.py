@@ -10,6 +10,21 @@ from typing import Any, Literal
 from it_rpa_suite.app.theme import FONT_FAMILY, LIGHT_COLORS, scale
 
 
+def _resolve_theme(
+    widget: tk.Misc,
+    sf: float | None = None,
+) -> tuple[tk.Tk | tk.Toplevel, dict[str, str], float]:
+    """Resolve the toplevel window, active theme color palette, and scale factor."""
+    root = widget.winfo_toplevel()
+    colors: dict[str, str] = getattr(root, "theme_colors", LIGHT_COLORS)
+    resolved_sf = (
+        float(sf)
+        if sf is not None
+        else float(getattr(widget, "sf", getattr(root, "scale_factor", 1.5)))
+    )
+    return root, colors, resolved_sf
+
+
 def add_entry_placeholder(
     owner: tk.Misc,
     entry: ttk.Entry,
@@ -17,9 +32,7 @@ def add_entry_placeholder(
     text: str,
 ) -> tk.Label:
     """Attach a non-intrusive centered placeholder label to a ttk.Entry without mutating its StringVar."""
-    root = owner.winfo_toplevel()
-    colors: dict[str, str] = getattr(root, "theme_colors", LIGHT_COLORS)
-    sf = float(getattr(owner, "sf", getattr(root, "scale_factor", 1.5)))
+    _, colors, sf = _resolve_theme(owner)
 
     placeholder = tk.Label(
         entry.master,
@@ -90,8 +103,7 @@ def create_modern_entry(
     justify: Literal["left", "center", "right"] = "center",
 ) -> ttk.Entry:
     """Create a styled Modern.TEntry with optional placeholder overlay."""
-    root = owner.winfo_toplevel()
-    sf = float(getattr(owner, "sf", getattr(root, "scale_factor", 1.5)))
+    _, _, sf = _resolve_theme(owner)
     entry = ttk.Entry(
         parent,
         textvariable=textvariable,
@@ -451,10 +463,7 @@ def show_confirm_dialog(
     sf: float | None = None,
 ) -> bool:
     """Display a modal confirmation dialog scaled with the unified scale_factor."""
-    root = parent.winfo_toplevel()
-    colors: dict[str, str] = getattr(root, "theme_colors", LIGHT_COLORS)
-    if sf is None:
-        sf = float(getattr(root, "scale_factor", 1.5))
+    root, colors, sf = _resolve_theme(parent, sf=sf)
 
     bg_color = colors.get("surface", "#FFFFFF")
     text_color = colors.get("text", "#172033")
@@ -570,9 +579,7 @@ def create_info_tooltip(
     wraplength: int | None = None,
 ) -> tk.Canvas:
     """Create a themed circular info icon that displays a floating tooltip on hover."""
-    root = owner.winfo_toplevel()
-    sf = float(getattr(owner, "sf", getattr(root, "scale_factor", 1.5)))
-    colors: dict[str, str] = getattr(root, "theme_colors", LIGHT_COLORS)
+    _, colors, sf = _resolve_theme(owner)
 
     icon_bg = colors.get("background", "#F3F6FA")
     icon_color = colors.get("text_muted", "#98A2B3")
@@ -693,8 +700,7 @@ class BubbleList(ttk.Frame):
         text_color: str | None = None,
         remove_color: str | None = None,
     ) -> None:
-        root = owner.winfo_toplevel()
-        sf = float(getattr(owner, "sf", getattr(root, "scale_factor", 1.5)))
+        _, colors, sf = _resolve_theme(owner)
         self.sf = sf
 
         if min_bubble_width is None:
@@ -725,7 +731,7 @@ class BubbleList(ttk.Frame):
         self.reserved_rows = reserved_rows
         self.bubble_font = font
 
-        self.colors: dict[str, str] = getattr(root, "theme_colors", LIGHT_COLORS)
+        self.colors: dict[str, str] = colors
         self.background_color = self.colors.get("background", "#F3F6FA")
         self.bubble_background = self.colors.get("surface", "#FFFFFF")
         self.bubble_border = self.colors.get("border", "#E4E9F0")
@@ -983,12 +989,10 @@ class HTMLPreviewDialog(tk.Toplevel):
         *,
         sf: float | None = None,
     ) -> None:
-        root = parent.winfo_toplevel()
+        root, colors, resolved_sf = _resolve_theme(parent, sf=sf)
         super().__init__(root)
-        self.colors: dict[str, str] = getattr(root, "theme_colors", LIGHT_COLORS)
-        if sf is None:
-            sf = float(getattr(parent, "sf", getattr(root, "scale_factor", 1.5)))
-        self.sf = sf
+        self.colors: dict[str, str] = colors
+        self.sf = resolved_sf
 
         if hasattr(draft, "to_dict"):
             self.draft_data: dict[str, Any] = draft.to_dict()
@@ -1223,7 +1227,7 @@ class CallerToast(tk.Toplevel):
         duration_ms: int = 8000,
         sf: float | None = None,
     ) -> None:
-        root = parent.winfo_toplevel()
+        root, _, resolved_sf = _resolve_theme(parent, sf=sf)
         super().__init__(root)
 
         if CallerToast._active_instance is not None:
@@ -1234,9 +1238,7 @@ class CallerToast(tk.Toplevel):
                 pass
         CallerToast._active_instance = self
 
-        if sf is None:
-            sf = float(getattr(parent, "sf", getattr(root, "scale_factor", 1.5)))
-        self.sf = sf
+        self.sf = resolved_sf
         self.caller_info = dict(caller_info or {})
         self.raw_query = raw_query
         self.duration_ms = max(1000, int(duration_ms))
@@ -1450,13 +1452,7 @@ class ModernDropdown(tk.Frame):
         on_select: Callable[[str], Any] | None = None,
         sf: float | None = None,
     ) -> None:
-        self._toplevel = parent.winfo_toplevel()
-        self.colors: dict[str, str] = getattr(self._toplevel, "theme_colors", LIGHT_COLORS)
-        self.sf: float = (
-            float(sf)
-            if sf is not None
-            else float(getattr(parent, "sf", getattr(self._toplevel, "scale_factor", 1.5)))
-        )
+        self._toplevel, self.colors, self.sf = _resolve_theme(parent, sf=sf)
         self._items: tuple[str, ...] = tuple(options)
         self._placeholder = placeholder
         self._font_size = float(font_size)
@@ -1805,26 +1801,18 @@ class ModernDropdown(tk.Frame):
             self._on_select(value)
 
     def close_popup(self) -> None:
-        if self._outside_click_bind_id is not None:
-            try:
-                self._toplevel.unbind("<Button-1>", self._outside_click_bind_id)
-            except tk.TclError:
-                pass
-            self._outside_click_bind_id = None
-
-        if self._root_configure_bind_id is not None:
-            try:
-                self._toplevel.unbind("<Configure>", self._root_configure_bind_id)
-            except tk.TclError:
-                pass
-            self._root_configure_bind_id = None
-
-        if self._escape_bind_id is not None:
-            try:
-                self._toplevel.unbind("<Escape>", self._escape_bind_id)
-            except tk.TclError:
-                pass
-            self._escape_bind_id = None
+        for sequence, attr_name in (
+            ("<Button-1>", "_outside_click_bind_id"),
+            ("<Configure>", "_root_configure_bind_id"),
+            ("<Escape>", "_escape_bind_id"),
+        ):
+            bind_id = getattr(self, attr_name)
+            if bind_id is not None:
+                try:
+                    self._toplevel.unbind(sequence, bind_id)
+                except tk.TclError:
+                    pass
+                setattr(self, attr_name, None)
 
         if self._popup is not None:
             try:
