@@ -18,7 +18,6 @@ from it_rpa_suite.adapters.result import (
     validate_device_type,
     validate_employee_id,
     validate_request_no,
-    validate_required_text,
     validate_yes_no,
 )
 from it_rpa_suite.adapters.storage import AppStorage
@@ -41,6 +40,5 @@ __all__ = [
     "validate_device_type",
     "validate_employee_id",
     "validate_request_no",
-    "validate_required_text",
     "validate_yes_no",
 ]

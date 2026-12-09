@@ -160,10 +160,6 @@ class BrowserSession:
         _attach_dialog_handler(page, self._handle_dialog)
         return page
 
-    def get_context(self) -> Any:
-        self.ensure_started()
-        return self.context
-
     def close_page(self, page: Any) -> None:
         self._check_thread()
         if page is None:
@@ -239,10 +235,6 @@ class AutomationWorker:
     @property
     def is_browser_initialized(self) -> bool:
         return self._browser_session is not None and self._browser_session.is_available()
-
-    @property
-    def startup_error(self) -> BaseException | None:
-        return self._startup_error
 
     def start(self, wait_timeout: float = 10.0) -> None:
         """Start the background queue thread immediately without blocking on Edge launch."""

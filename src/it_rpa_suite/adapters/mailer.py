@@ -371,27 +371,3 @@ def open_draft_in_browser(draft: DraftEmail | dict[str, Any]) -> Path:
     except Exception:
         logger.warning("無法自動以瀏覽器開啟預覽檔: %s", temp_path, exc_info=True)
     return temp_path
-
-
-class MailerAdapter:
-    """Object-oriented adapter wrapper around compose_or_preview_email."""
-
-    def __init__(self, *, force_fallback: bool = False) -> None:
-        self.force_fallback = force_fallback
-
-    def compose_or_preview(
-        self,
-        to: str,
-        subject: str,
-        html_body: str,
-        cc: str = "",
-        bcc: str = "",
-    ) -> DraftEmail:
-        return compose_or_preview_email(
-            to=to,
-            subject=subject,
-            html_body=html_body,
-            cc=cc,
-            bcc=bcc,
-            force_fallback=self.force_fallback,
-        )

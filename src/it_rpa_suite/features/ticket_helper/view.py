@@ -101,22 +101,10 @@ def _configure_ticket_styles(
         font=(FONT_FAMILY, scale(20, sf), "bold"),
     )
     style.configure(
-        "Ticket.Subtitle.TLabel",
-        background=page_bg,
-        foreground=colors.get("text_secondary", "#667085"),
-        font=(FONT_FAMILY, scale(10, sf)),
-    )
-    style.configure(
         "Ticket.CardTitle.TLabel",
         background=card_bg,
         foreground=text_color,
         font=(FONT_FAMILY, scale(10, sf), "bold"),
-    )
-    style.configure(
-        "Ticket.CardText.TLabel",
-        background=card_bg,
-        foreground=muted_color,
-        font=(FONT_FAMILY, scale(9, sf)),
     )
     style.configure(
         "Ticket.FooterText.TLabel",
@@ -687,7 +675,6 @@ class TicketHelperView(ttk.Frame):
         workspace.rowconfigure(1, weight=1)
 
         # Tier 2a: Horizontal Category Tab Bar (3 groups, floating on page background)
-        self.group_title_var = tk.StringVar(value=self.active_group)
         category_bar = tk.Frame(workspace, background=page_bg)
         category_bar.grid(row=0, column=0, sticky="ew", pady=(0, self.s(12)))
         total_groups = len(TEMPLATE_GROUPS)
@@ -1347,7 +1334,6 @@ class TicketHelperView(ttk.Frame):
         if group not in TEMPLATE_GROUPS:
             return
         self.active_group = group
-        self.group_title_var.set(group)
         self._update_group_tabs()
         self._populate_cards()
         self.card_canvas.yview_moveto(0)
@@ -1415,7 +1401,6 @@ class TicketHelperView(ttk.Frame):
                 ]
                 if groups_with_items and self.active_group not in groups_with_items:
                     self.active_group = groups_with_items[0]
-                    self.group_title_var.set(self.active_group)
         except Exception as exc:
             logger.exception("載入工單模板失敗")
             self.templates = []
@@ -1455,16 +1440,6 @@ class TicketHelperView(ttk.Frame):
         self._populate_cards()
         self._on_selection_changed()
 
-    def _get_single_selected_index(self) -> int | None:
-        if self.selected_index is None:
-            messagebox.showwarning(
-                "請選擇模板",
-                "請先點選一張工單模板卡片再進行複製或編輯。",
-                parent=self,
-            )
-            return None
-        return self.selected_index
-
     def _add_template(self) -> None:
         if self._is_running():
             return
@@ -1481,7 +1456,6 @@ class TicketHelperView(ttk.Frame):
             template["_ui_group"] = dialog.result_group
             self.repository.add_template(template)
             self.active_group = dialog.result_group
-            self.group_title_var.set(self.active_group)
             self._load_templates()
         except Exception as exc:
             logger.exception("新增工單模板失敗")
@@ -1506,30 +1480,15 @@ class TicketHelperView(ttk.Frame):
             template["_ui_group"] = dialog.result_group
             self.repository.add_template(template)
             self.active_group = dialog.result_group
-            self.group_title_var.set(self.active_group)
             self._load_templates()
         except Exception as exc:
             logger.exception("複製工單模板失敗")
             messagebox.showerror("複製失敗", str(exc), parent=self)
 
-    def _copy_template(self) -> None:
-        if self._is_running():
-            return
-        index = self._get_single_selected_index()
-        if index is None:
-            return
-        self._copy_template_at(index)
-
     def _edit_template_at(self, index: int) -> None:
+        if self._is_running() or not 0 <= index < len(self.templates):
+            return
         self.selected_index = index
-        self._edit_template()
-
-    def _edit_template(self) -> None:
-        if self._is_running():
-            return
-        index = self._get_single_selected_index()
-        if index is None:
-            return
         dialog = TicketTemplateDialog(
             self,
             template=self.templates[index],
@@ -1543,7 +1502,6 @@ class TicketHelperView(ttk.Frame):
                 template["_ui_group"] = dialog.result_group
                 self.repository.update_template(index, template)
                 self.active_group = dialog.result_group
-                self.group_title_var.set(self.active_group)
                 self.templates = self.repository.load_templates()
                 self._refresh_tree(index)
             except Exception as exc:

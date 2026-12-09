@@ -167,7 +167,6 @@ def configure_ui_styles(widget: tk.Misc, sf: float | None = None) -> ttk.Style:
     style.configure("TFrame", background=app_bg)
     style.configure("App.TFrame", background=app_bg)
     style.configure("Content.TFrame", background=app_bg)
-    style.configure("Card.TFrame", background=surface)
 
     style.configure(
         "TLabel",
@@ -180,12 +179,6 @@ def configure_ui_styles(widget: tk.Misc, sf: float | None = None) -> ttk.Style:
         font=(FONT_FAMILY, scale(22, sf), "bold"),
         background=app_bg,
         foreground=text_color,
-    )
-    style.configure(
-        "Subtitle.TLabel",
-        font=(FONT_FAMILY, scale(10, sf)),
-        background=app_bg,
-        foreground=text_secondary,
     )
     style.configure(
         "SectionTitle.TLabel",

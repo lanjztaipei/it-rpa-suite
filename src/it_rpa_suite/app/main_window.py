@@ -121,8 +121,6 @@ class MainWindow:
         self.base_width = ThemeManager.BASE_WIDTH
         self.base_height = ThemeManager.BASE_HEIGHT
         self.min_scale_factor = ThemeManager.MIN_SCALE
-        self.max_scale_factor = ThemeManager.MAX_SCALE
-        self.scale_step = ThemeManager.SCALE_STEP
 
         self._resize_after_id: str | None = None
         self._is_rebuilding_for_resize = False

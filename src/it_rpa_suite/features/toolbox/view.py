@@ -319,9 +319,6 @@ class ToolboxView(ttk.Frame):
             command=self._refresh_tools,
         ).pack(side="left", padx=(self.s(10), 0))
 
-    def on_show(self) -> None:
-        pass
-
     def _refresh_tools(self) -> None:
         logger.info("開始掃描自訂工具箱目錄：%s", self.search_dir)
         try:
