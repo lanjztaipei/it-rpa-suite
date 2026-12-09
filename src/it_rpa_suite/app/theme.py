@@ -108,10 +108,6 @@ class ThemeManager:
         self.scale_factor = float(initial_scale)
         self.colors: dict[str, str] = (DARK_COLORS if self.is_dark_mode else LIGHT_COLORS).copy()
 
-    def s(self, value: float) -> int:
-        """Scale a design metric using the current scale_factor."""
-        return scale(value, self.scale_factor)
-
     def set_dark_mode(self, is_dark: bool) -> dict[str, str]:
         """Update dark mode state and refresh the color palette dictionary in-place."""
         self.is_dark_mode = bool(is_dark)

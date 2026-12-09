@@ -92,7 +92,6 @@ def _configure_ticket_styles(
     danger_color = colors.get("danger", "#D84A4A")
     pressed_color = colors.get("button_pressed", "#E9EEF5")
 
-    style.configure("Ticket.Page.TFrame", background=page_bg)
     style.configure("Ticket.Card.TFrame", background=card_bg)
     style.configure(
         "Ticket.Title.TLabel",
@@ -303,7 +302,7 @@ class TicketTemplateDialog(tk.Toplevel):
         )
 
     def _build_widgets(self) -> None:
-        page = ttk.Frame(self, style="Ticket.Page.TFrame", padding=self.s(22))
+        page = ttk.Frame(self, style="Content.TFrame", padding=self.s(22))
         page.pack(fill="both", expand=True)
         page.columnconfigure(0, weight=1)
         page.rowconfigure(1, weight=1)
@@ -415,7 +414,7 @@ class TicketTemplateDialog(tk.Toplevel):
         )
         self._field(card, 6, "解決方案", self.resolve_entry)
 
-        actions = ttk.Frame(page, style="Ticket.Page.TFrame")
+        actions = ttk.Frame(page, style="Content.TFrame")
         actions.grid(row=2, column=0, sticky="ew", pady=(self.s(16), 0))
 
         if self.is_edit_mode:
@@ -580,7 +579,7 @@ class TicketHelperView(ttk.Frame):
         _configure_ticket_styles(parent, self.colors, sf=self.sf)
         super().__init__(
             parent,
-            style="Ticket.Page.TFrame",
+            style="Content.TFrame",
             padding=(
                 scale(30, self.sf),
                 scale(24, self.sf),
@@ -622,7 +621,7 @@ class TicketHelperView(ttk.Frame):
         self.columnconfigure(2, weight=1, uniform="ticket_layout")
         self.rowconfigure(0, weight=1)
 
-        self.content_frame = ttk.Frame(self, style="Ticket.Page.TFrame")
+        self.content_frame = ttk.Frame(self, style="Content.TFrame")
         self.content_frame.grid(row=0, column=1, sticky="nsew")
         self.content_frame.columnconfigure(0, weight=1)
         self.content_frame.rowconfigure(1, weight=1)
@@ -633,11 +632,11 @@ class TicketHelperView(ttk.Frame):
         self.bind("<Destroy>", self._on_destroy, add="+")
 
     def _build_header(self) -> None:
-        header = ttk.Frame(self.content_frame, style="Ticket.Page.TFrame")
+        header = ttk.Frame(self.content_frame, style="Content.TFrame")
         header.grid(row=0, column=0, sticky="ew", pady=(0, self.s(18)))
         header.columnconfigure(0, weight=1)
 
-        title_row = ttk.Frame(header, style="Ticket.Page.TFrame")
+        title_row = ttk.Frame(header, style="Content.TFrame")
         title_row.grid(row=0, column=0)
 
         ttk.Label(
@@ -669,7 +668,7 @@ class TicketHelperView(ttk.Frame):
         primary_color = self.colors.get("primary", "#2D6CDF")
         selected_bg = self.colors.get("button_active", "#EEF2F7")
 
-        workspace = ttk.Frame(self.content_frame, style="Ticket.Page.TFrame")
+        workspace = ttk.Frame(self.content_frame, style="Content.TFrame")
         workspace.grid(row=1, column=0, sticky="nsew")
         workspace.columnconfigure(0, weight=1)
         workspace.rowconfigure(1, weight=1)
@@ -821,7 +820,7 @@ class TicketHelperView(ttk.Frame):
         muted_color = self.colors.get("text_muted", "#98A2B3")
 
         # Tier 3: Independent Queue Bubbles & Primary Action Row (floating on page background)
-        queue_section = ttk.Frame(self.content_frame, style="Ticket.Page.TFrame")
+        queue_section = ttk.Frame(self.content_frame, style="Content.TFrame")
         queue_section.grid(row=2, column=0, sticky="ew", pady=(self.s(14), 0))
         queue_section.columnconfigure(0, weight=1)
 

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import tkinter as tk
 from concurrent.futures import Future
 from tkinter import messagebox, ttk
@@ -100,7 +99,7 @@ class AssetLoanView(ttk.Frame):
 
         self._build_widgets()
 
-        self.borrower_or_req_var.trace_add("write", self._on_target_input_changed)
+        self.borrower_or_req_var.trace_add("write", self._update_auto_preview)
         self.asset_tag_var.trace_add("write", self._update_auto_preview)
         self.asset_error_var.trace_add("write", self._update_error_visibility)
 
@@ -235,11 +234,8 @@ class AssetLoanView(ttk.Frame):
         self._update_auto_preview()
 
     @staticmethod
-    def _format_asset_item(item: Any) -> str:
-        if isinstance(item, tuple) and item:
-            return str(item[0]).upper()
-        match = re.search(r"IT-[0-9]{6}", str(item), flags=re.IGNORECASE)
-        return match.group(0).upper() if match else str(item).strip().upper()
+    def _format_asset_item(item: tuple[str, str]) -> str:
+        return item[0].upper()
 
     def _update_error_visibility(self, *_args: Any) -> None:
         msg = (self.asset_error_var.get() or "").replace("。", "")
@@ -325,9 +321,6 @@ class AssetLoanView(ttk.Frame):
             self.asset_bubble_list.render()
             self._update_auto_preview()
             self.asset_entry.focus_set()
-
-    def _on_target_input_changed(self, *_args: Any) -> None:
-        self._update_auto_preview()
 
     def _update_auto_preview(self, *_args: Any) -> None:
         count = len(self.validated_assets)
