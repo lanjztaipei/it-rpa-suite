@@ -4,10 +4,66 @@ from __future__ import annotations
 
 import tkinter as tk
 from collections.abc import Callable
+from concurrent.futures import Future
 from tkinter import ttk
 from typing import Any, Literal
 
 from it_rpa_suite.app.theme import FONT_FAMILY, LIGHT_COLORS, scale
+
+DEFAULT_FUTURE_POLL_INTERVAL_MS = 150
+
+
+def is_widget_alive(widget: tk.Misc) -> bool:
+    """Return True if a Tkinter widget still exists without raising TclError."""
+    try:
+        return bool(widget.winfo_exists())
+    except tk.TclError:
+        return False
+
+
+def poll_future(
+    *,
+    toplevel: tk.Misc,
+    view: tk.Misc,
+    app: Any,
+    future: Future[Any],
+    on_result: Callable[[Any, bool], Any],
+    on_error: Callable[[Exception, bool], Any],
+    on_before_finish: Callable[[bool], Any] | None = None,
+    on_finally: Callable[[bool], Any] | None = None,
+    interval_ms: int = DEFAULT_FUTURE_POLL_INTERVAL_MS,
+) -> None:
+    """Poll a background Future on the Tk main thread until completion."""
+
+    def _tick() -> None:
+        if getattr(app, "closing", False):
+            return
+        if not future.done():
+            try:
+                if toplevel.winfo_exists():
+                    toplevel.after(interval_ms, _tick)
+            except tk.TclError:
+                pass
+            return
+
+        view_alive = is_widget_alive(view)
+        if on_before_finish is not None:
+            on_before_finish(view_alive)
+        try:
+            result = future.result()
+        except Exception as exc:
+            on_error(exc, view_alive)
+        else:
+            on_result(result, view_alive)
+        finally:
+            if on_finally is not None:
+                on_finally(view_alive)
+
+    try:
+        if toplevel.winfo_exists():
+            toplevel.after(interval_ms, _tick)
+    except tk.TclError:
+        pass
 
 
 def _resolve_theme(

@@ -16,6 +16,7 @@ from it_rpa_suite.app.widgets import (
     create_modern_entry,
     create_primary_button,
     create_secondary_button,
+    poll_future,
     show_html_preview_dialog,
 )
 from it_rpa_suite.features.onboarding.service import (
@@ -707,44 +708,30 @@ class OnboardingView(ttk.Frame):
             )
 
         self._set_running_state(True)
-        self._toplevel.after(150, self._poll_future)
+        poll_future(
+            toplevel=self._toplevel,
+            view=self,
+            app=self.app,
+            future=self.current_future,
+            on_before_finish=lambda alive: self._set_running_state(False) if alive else None,
+            on_result=lambda res, alive: self._handle_service_result(res, view_alive=alive),
+            on_error=self._handle_future_error,
+            on_finally=self._clear_current_future,
+        )
 
-    def _is_view_alive(self) -> bool:
-        try:
-            return bool(self.winfo_exists())
-        except tk.TclError:
-            return False
+    def _clear_current_future(self, _view_alive: bool) -> None:
+        self.current_future = None
 
-    def _poll_future(self) -> None:
-        if self.current_future is None or getattr(self.app, "closing", False):
-            return
-        if not self.current_future.done():
-            try:
-                if self._toplevel.winfo_exists():
-                    self._toplevel.after(150, self._poll_future)
-            except tk.TclError:
-                pass
-            return
-
-        view_alive = self._is_view_alive()
+    def _handle_future_error(self, exc: Exception, view_alive: bool) -> None:
+        logger.exception("入離職自動化任務發生未預期錯誤")
         if view_alive:
-            self._set_running_state(False)
-        try:
-            result = self.current_future.result()
-        except Exception as exc:
-            logger.exception("入離職自動化任務發生未預期錯誤")
-            if view_alive:
-                self._set_status(f"執行失敗：{exc}", self.color_error)
-            self.app.update_browser_status("瀏覽器自動化：任務執行失敗", state="off")
-            messagebox.showerror(
-                "執行失敗",
-                f"執行入離職自動化作業時發生錯誤：\n\n{exc}",
-                parent=self if view_alive else self._toplevel,
-            )
-        else:
-            self._handle_service_result(result, view_alive=view_alive)
-        finally:
-            self.current_future = None
+            self._set_status(f"執行失敗：{exc}", self.color_error)
+        self.app.update_browser_status("瀏覽器自動化：任務執行失敗", state="off")
+        messagebox.showerror(
+            "執行失敗",
+            f"執行入離職自動化作業時發生錯誤：\n\n{exc}",
+            parent=self if view_alive else self._toplevel,
+        )
 
     def _handle_service_result(self, result: Any, *, view_alive: bool = True) -> None:
         if not isinstance(result, ServiceResult):

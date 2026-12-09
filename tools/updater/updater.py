@@ -661,8 +661,17 @@ class Updater:
         raise UpdateError(f"{description}失敗，已達重試上限。") from last_error
 
 
-def resolve_source_zip_arg(cli_args: list[str] | None = None) -> Path | None:
-    """Resolve explicit source ZIP override from CLI (`--source-zip`) or environment variable."""
+@dataclass(frozen=True)
+class UpdaterCliOptions:
+    """Resolved CLI and environment options for the updater."""
+
+    source_zip: Path | None
+    expected_sha256: str | None
+    no_relaunch: bool
+
+
+def _build_arg_parser() -> argparse.ArgumentParser:
+    """Build the single shared CLI argument parser for the updater."""
     parser = argparse.ArgumentParser(description="IT RPA Suite Three-Stage Updater")
     parser.add_argument(
         "--source-zip",
@@ -670,42 +679,12 @@ def resolve_source_zip_arg(cli_args: list[str] | None = None) -> Path | None:
         default=None,
         help="Path to update package ZIP (default: ./released/ITRPASuite.zip)",
     )
-    parsed, _ = parser.parse_known_args(cli_args)
-
-    if parsed.source_zip:
-        return Path(parsed.source_zip)
-
-    env_zip = os.environ.get("IT_SUITE_UPDATE_ZIP", "").strip()
-    if env_zip:
-        return Path(env_zip)
-
-    return None
-
-
-def resolve_expected_sha256_arg(cli_args: list[str] | None = None) -> str | None:
-    """Resolve optional expected SHA-256 hash from CLI (`--sha256`) or environment variable."""
-    parser = argparse.ArgumentParser(description="IT RPA Suite Three-Stage Updater")
     parser.add_argument(
         "--sha256",
         dest="sha256",
         default=None,
         help="Optional expected SHA-256 checksum for the update package ZIP",
     )
-    parsed, _ = parser.parse_known_args(cli_args)
-
-    if parsed.sha256:
-        return str(parsed.sha256).strip()
-
-    env_sha = os.environ.get("IT_SUITE_UPDATE_SHA256", "").strip()
-    if env_sha:
-        return env_sha
-
-    return None
-
-
-def resolve_no_relaunch_arg(cli_args: list[str] | None = None) -> bool:
-    """Resolve whether automatic main-app relaunch is disabled via CLI or env var."""
-    parser = argparse.ArgumentParser(description="IT RPA Suite Three-Stage Updater")
     parser.add_argument(
         "--no-relaunch",
         dest="no_relaunch",
@@ -713,12 +692,51 @@ def resolve_no_relaunch_arg(cli_args: list[str] | None = None) -> bool:
         default=False,
         help="Do not automatically relaunch ITRPASuite.exe after a successful update",
     )
-    parsed, _ = parser.parse_known_args(cli_args)
-    if parsed.no_relaunch:
-        return True
+    return parser
 
-    env_flag = os.environ.get("IT_SUITE_UPDATER_NO_RELAUNCH", "").strip().lower()
-    return env_flag in {"1", "true", "yes", "on"}
+
+def parse_cli_options(cli_args: list[str] | None = None) -> UpdaterCliOptions:
+    """Parse all updater CLI flags in a single pass with environment variable fallbacks."""
+    parsed, _ = _build_arg_parser().parse_known_args(cli_args)
+
+    if parsed.source_zip:
+        source_zip: Path | None = Path(parsed.source_zip)
+    else:
+        env_zip = os.environ.get("IT_SUITE_UPDATE_ZIP", "").strip()
+        source_zip = Path(env_zip) if env_zip else None
+
+    if parsed.sha256:
+        expected_sha256: str | None = str(parsed.sha256).strip()
+    else:
+        env_sha = os.environ.get("IT_SUITE_UPDATE_SHA256", "").strip()
+        expected_sha256 = env_sha or None
+
+    if parsed.no_relaunch:
+        no_relaunch = True
+    else:
+        env_flag = os.environ.get("IT_SUITE_UPDATER_NO_RELAUNCH", "").strip().lower()
+        no_relaunch = env_flag in {"1", "true", "yes", "on"}
+
+    return UpdaterCliOptions(
+        source_zip=source_zip,
+        expected_sha256=expected_sha256,
+        no_relaunch=no_relaunch,
+    )
+
+
+def resolve_source_zip_arg(cli_args: list[str] | None = None) -> Path | None:
+    """Resolve explicit source ZIP override from CLI (`--source-zip`) or environment variable."""
+    return parse_cli_options(cli_args).source_zip
+
+
+def resolve_expected_sha256_arg(cli_args: list[str] | None = None) -> str | None:
+    """Resolve optional expected SHA-256 hash from CLI (`--sha256`) or environment variable."""
+    return parse_cli_options(cli_args).expected_sha256
+
+
+def resolve_no_relaunch_arg(cli_args: list[str] | None = None) -> bool:
+    """Resolve whether automatic main-app relaunch is disabled via CLI or env var."""
+    return parse_cli_options(cli_args).no_relaunch
 
 
 def configure_logging() -> None:
@@ -737,14 +755,12 @@ def pause(message: str) -> None:
 def main(cli_args: list[str] | None = None) -> int:
     configure_logging()
 
-    source_zip_override = resolve_source_zip_arg(cli_args)
-    expected_sha256 = resolve_expected_sha256_arg(cli_args)
-    no_relaunch = resolve_no_relaunch_arg(cli_args)
-    paths = UpdatePaths.from_runtime(source_zip=source_zip_override)
+    options = parse_cli_options(cli_args)
+    paths = UpdatePaths.from_runtime(source_zip=options.source_zip)
     updater = Updater(
         paths,
-        expected_sha256=expected_sha256,
-        no_relaunch=no_relaunch,
+        expected_sha256=options.expected_sha256,
+        no_relaunch=options.no_relaunch,
     )
 
     try:
@@ -758,7 +774,7 @@ def main(cli_args: list[str] | None = None) -> int:
         return 1
 
     if stage == UpdateStage.IN_PROGRESS:
-        if not no_relaunch:
+        if not options.no_relaunch:
             try:
                 updater.relaunch_application()
             except OSError as exc:
