@@ -2202,7 +2202,6 @@ def render_forms_login_page(state: SandboxState, is_authenticated: bool) -> str:
 
 
 def render_form_view_page(
-    state: SandboxState,
     form_no: str,
     is_authenticated: bool,
 ) -> str:

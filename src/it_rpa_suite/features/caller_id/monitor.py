@@ -13,7 +13,7 @@ from typing import Any
 
 from it_rpa_suite.adapters.logger import get_logger
 from it_rpa_suite.app.theme import FONT_FAMILY, scale
-from it_rpa_suite.app.widgets import CallerToast, show_caller_toast
+from it_rpa_suite.app.widgets import show_caller_toast
 
 logger = get_logger(__name__)
 
@@ -408,7 +408,6 @@ def spawn_mock_incoming_call(
 __all__ = [
     "CALL_WINDOW_KEYWORDS",
     "CallerIdMonitor",
-    "CallerToast",
     "extract_caller_info",
     "is_incoming_call_window_title",
     "lookup_caller_directory",

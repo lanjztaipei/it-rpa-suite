@@ -229,9 +229,7 @@ def _make_handler_class(state: SandboxState) -> type[BaseHTTPRequestHandler]:
 
             if route == "/portal/forms/view":
                 form_no = query.get("id", [""])[0]
-                self._send_html(
-                    render_form_view_page(state, form_no=form_no, is_authenticated=authed)
-                )
+                self._send_html(render_form_view_page(form_no=form_no, is_authenticated=authed))
                 return
 
             if route == "/portal/forms/frame":
@@ -269,9 +267,6 @@ class MockEnterpriseServer:
     @property
     def is_running(self) -> bool:
         return self._server is not None and self._thread is not None and self._thread.is_alive()
-
-    def reset_state(self) -> None:
-        self.state.reset()
 
     def start(self) -> str:
         """Bind to the first available port starting at preferred_port and start serving."""

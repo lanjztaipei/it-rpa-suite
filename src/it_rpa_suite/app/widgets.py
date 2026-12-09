@@ -740,11 +740,6 @@ class BubbleList(ttk.Frame):
         self.bind("<Configure>", self._on_configure)
         self.bind("<Destroy>", self._on_destroy, add="+")
 
-    def set_items(self, items: list[Any] | None = None) -> None:
-        if items is not None:
-            self.items = items
-        self.render()
-
     def set_disabled(self, disabled: bool) -> None:
         self.disabled = bool(disabled)
         self.render()
@@ -1239,7 +1234,6 @@ class CallerToast(tk.Toplevel):
                 pass
         CallerToast._active_instance = self
 
-        self.colors: dict[str, str] = getattr(root, "theme_colors", LIGHT_COLORS)
         if sf is None:
             sf = float(getattr(parent, "sf", getattr(root, "scale_factor", 1.5)))
         self.sf = sf

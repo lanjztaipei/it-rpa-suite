@@ -117,14 +117,6 @@ class UpdatePaths:
     def source_sha256_file(self) -> Path:
         return Path(f"{self.source_zip}.sha256")
 
-    @property
-    def tool_template_source(self) -> Path:
-        return self.internal_dir / "tools" / "_tool_template.py"
-
-    @property
-    def tool_template_target(self) -> Path:
-        return self.tools_dir / "_tool_template.py"
-
     @classmethod
     def from_runtime(
         cls,
@@ -404,12 +396,6 @@ class Updater:
 
     def _handle_no_update(self) -> None:
         LOGGER.info("目前已是最新版本，無需更新。")
-
-    def _remove_old_core(self) -> None:
-        p = self.paths
-        if p.internal_dir.is_dir():
-            shutil.rmtree(p.internal_dir)
-        p.application_executable.unlink(missing_ok=True)
 
     def _backup_old_core(self) -> None:
         p = self.paths

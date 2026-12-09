@@ -209,14 +209,6 @@ def validate_request_no(value: str) -> ValidationResult:
     return ValidationResult(valid=True, value=digits)
 
 
-def validate_required_text(value: str, field_name: str) -> ValidationResult:
-    """Validate a non-empty text field."""
-    cleaned = (value or "").strip()
-    if not cleaned:
-        return ValidationResult(valid=False, message=f"請輸入{field_name}")
-    return ValidationResult(valid=True, value=cleaned)
-
-
 def validate_yes_no(value: str, field_name: str) -> ValidationResult:
     """Validate a Y/N choice."""
     cleaned = (value or "").strip().upper()
