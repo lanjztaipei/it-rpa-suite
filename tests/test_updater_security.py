@@ -29,9 +29,7 @@ from updater import (  # noqa: E402
     UpdatePaths,
     Updater,
     UpdateStage,
-    resolve_expected_sha256_arg,
-    resolve_no_relaunch_arg,
-    resolve_source_zip_arg,
+    parse_cli_options,
 )
 
 
@@ -184,13 +182,15 @@ def test_update_paths_dev_tools_updater_recognized_as_internal(tmp_path: Path) -
     assert paths.safe_updater == (tmp_path / "updater.py").resolve()
 
 
-def test_resolve_source_zip_arg_supports_cli_and_env(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_parse_cli_options_source_zip_supports_cli_and_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Verify `--source-zip` CLI flag and `IT_SUITE_UPDATE_ZIP` env var overrides."""
-    cli_res = resolve_source_zip_arg(["--source-zip", "custom/release.zip"])
+    cli_res = parse_cli_options(["--source-zip", "custom/release.zip"]).source_zip
     assert cli_res == Path("custom/release.zip")
 
     monkeypatch.setenv("IT_SUITE_UPDATE_ZIP", "env/ITRPASuite.zip")
-    env_res = resolve_source_zip_arg([])
+    env_res = parse_cli_options([]).source_zip
     assert env_res == Path("env/ITRPASuite.zip")
 
 
@@ -437,9 +437,9 @@ def test_install_update_sha256_verification_and_sidecar(
     assert launched[-1] == paths.internal_updater
 
     # Verify CLI & env SHA-256 argument resolution
-    assert resolve_expected_sha256_arg(["--sha256", valid_hash]) == valid_hash
+    assert parse_cli_options(["--sha256", valid_hash]).expected_sha256 == valid_hash
     monkeypatch.setenv("IT_SUITE_UPDATE_SHA256", valid_hash)
-    assert resolve_expected_sha256_arg([]) == valid_hash
+    assert parse_cli_options([]).expected_sha256 == valid_hash
 
 
 def test_install_update_rolls_back_old_core_on_promotion_failure(
@@ -592,7 +592,7 @@ def test_main_stage3_success_relaunches_and_closes_without_pause(
 
     # Verify env resolution for --no-relaunch
     monkeypatch.setenv("IT_SUITE_UPDATER_NO_RELAUNCH", "true")
-    assert resolve_no_relaunch_arg([]) is True
+    assert parse_cli_options([]).no_relaunch is True
 
 
 def test_main_not_needed_and_errors_still_pause(
