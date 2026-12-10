@@ -40,8 +40,6 @@ TICKET_FEATURE_KEYS = frozenset(
     {
         "incident_ticket",
         "routine_ticket",
-        "default_request",
-        "it_routine",
     }
 )
 
@@ -283,8 +281,4 @@ class AppStorage:
             "this_month_saved_minutes": this_saved,
             "last_month_tickets": last_tickets,
             "this_month_tickets": this_tickets,
-            "上月總節省分鐘": last_saved,
-            "本月已節省分鐘": this_saved,
-            "上月總開單數": last_tickets,
-            "本月已開單數": this_tickets,
         }

@@ -249,23 +249,6 @@ class TemplateRepository:
         self.save_templates(data)
         return normalized
 
-    def duplicate_template(
-        self,
-        index: int,
-        overrides: dict[str, Any] | None = None,
-    ) -> dict[str, str]:
-        """Duplicate an existing template at `index` (with optional field overrides) and append it."""
-        data = self.load_templates()
-        if not 0 <= index < len(data):
-            raise IndexError(f"模板索引 {index} 超出範圍")
-        copied = dict(data[index])
-        if overrides:
-            copied.update(overrides)
-        normalized = self.normalize_template(copied)
-        data.append(normalized)
-        self.save_templates(data)
-        return normalized
-
     def update_template(self, index: int, template_dict: dict[str, Any]) -> dict[str, str]:
         """Update an existing template at `index` and persist to disk."""
         data = self.load_templates()

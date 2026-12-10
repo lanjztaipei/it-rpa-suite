@@ -724,21 +724,6 @@ def parse_cli_options(cli_args: list[str] | None = None) -> UpdaterCliOptions:
     )
 
 
-def resolve_source_zip_arg(cli_args: list[str] | None = None) -> Path | None:
-    """Resolve explicit source ZIP override from CLI (`--source-zip`) or environment variable."""
-    return parse_cli_options(cli_args).source_zip
-
-
-def resolve_expected_sha256_arg(cli_args: list[str] | None = None) -> str | None:
-    """Resolve optional expected SHA-256 hash from CLI (`--sha256`) or environment variable."""
-    return parse_cli_options(cli_args).expected_sha256
-
-
-def resolve_no_relaunch_arg(cli_args: list[str] | None = None) -> bool:
-    """Resolve whether automatic main-app relaunch is disabled via CLI or env var."""
-    return parse_cli_options(cli_args).no_relaunch
-
-
 def configure_logging() -> None:
     logging.basicConfig(
         level=logging.INFO,

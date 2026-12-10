@@ -144,10 +144,6 @@ def test_storage_sqlite_cross_month_weighted_statistics(tmp_path: Path) -> None:
     assert stats["this_month_saved_minutes"] == 32  # 10 + 10 + 12
     assert stats["last_month_tickets"] == 3  # 2 + 1
     assert stats["this_month_tickets"] == 4  # 4
-    assert stats["上月總節省分鐘"] == 16
-    assert stats["本月已節省分鐘"] == 32
-    assert stats["上月總開單數"] == 3
-    assert stats["本月已開單數"] == 4
 
 
 def test_credential_store_dpapi_and_validation(tmp_path: Path) -> None:

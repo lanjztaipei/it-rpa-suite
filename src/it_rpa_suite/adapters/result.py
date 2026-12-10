@@ -14,7 +14,6 @@ class ServiceResult:
     - "success"
     - "manual_confirmation"
     - "failed"
-    - "cancelled"
     """
 
     status: str

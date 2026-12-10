@@ -128,7 +128,7 @@ def test_template_repository_crud_sorting_and_atomic_write(tmp_path: Path) -> No
     initial = repo.load_templates()
     assert len(initial) >= 4
 
-    # 2. Reset to clean list and test Add / Duplicate / Update / Move / Delete
+    # 2. Reset to clean list and test Add / Update / Move / Delete
     repo.save_templates([])
     assert repo.load_templates() == []
 
@@ -146,7 +146,7 @@ def test_template_repository_crud_sorting_and_atomic_write(tmp_path: Path) -> No
     )
     assert t1["title"] == "第一筆工單模板"
 
-    t2 = repo.duplicate_template(0, overrides={"title": "第二筆複製模板"})
+    t2 = repo.add_template({**t1, "title": "第二筆複製模板"})
     assert t2["title"] == "第二筆複製模板"
 
     t3 = repo.add_template(

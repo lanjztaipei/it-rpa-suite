@@ -41,27 +41,23 @@ def test_check_for_updates_all_states(tmp_path: Path, monkeypatch: pytest.Monkey
     res = check_for_updates(paths)
     assert res.status == UpdateCheckStatus.SOURCE_NOT_FOUND
     assert res.source_zip == expected_zip
-    assert res.needs_update is False
 
     # 2. Source ZIP exists, version.txt missing
     _write_dummy_zip(expected_zip, mtime=2000.0)
     res = check_for_updates(paths)
     assert res.status == UpdateCheckStatus.VERSION_MISSING
-    assert res.needs_update is True
     assert res.source_timestamp == pytest.approx(2000.0)
 
     # 3. Installed version >= source mtime -> UP_TO_DATE
     paths.version_file.write_text("2000.0", encoding="utf-8")
     res = check_for_updates(paths)
     assert res.status == UpdateCheckStatus.UP_TO_DATE
-    assert res.needs_update is False
     assert res.installed_timestamp == pytest.approx(2000.0)
 
     # 4. Installed version < source mtime -> UPDATE_AVAILABLE
     paths.version_file.write_text("1500.0", encoding="utf-8")
     res = check_for_updates(paths)
     assert res.status == UpdateCheckStatus.UPDATE_AVAILABLE
-    assert res.needs_update is True
     assert res.installed_timestamp == pytest.approx(1500.0)
     assert res.source_timestamp == pytest.approx(2000.0)
 
@@ -69,14 +65,12 @@ def test_check_for_updates_all_states(tmp_path: Path, monkeypatch: pytest.Monkey
     paths.version_file.write_text("not-a-float", encoding="utf-8")
     res = check_for_updates(paths)
     assert res.status == UpdateCheckStatus.ERROR
-    assert res.needs_update is False
     assert res.error_message and "版本紀錄格式錯誤" in res.error_message
 
     # 6. Pending Stage 3 marker -> UPDATE_PENDING
     paths.updating_version_file.write_text("2000.0", encoding="utf-8")
     res = check_for_updates(paths)
     assert res.status == UpdateCheckStatus.UPDATE_PENDING
-    assert res.needs_update is True
 
 
 def test_check_for_updates_respects_env_and_settings_priority(

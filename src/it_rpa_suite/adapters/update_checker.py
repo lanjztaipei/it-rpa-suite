@@ -32,14 +32,6 @@ class UpdateCheckResult:
     source_timestamp: float | None = None
     error_message: str | None = None
 
-    @property
-    def needs_update(self) -> bool:
-        return self.status in {
-            UpdateCheckStatus.UPDATE_AVAILABLE,
-            UpdateCheckStatus.VERSION_MISSING,
-            UpdateCheckStatus.UPDATE_PENDING,
-        }
-
 
 def format_timestamp(ts: float | None) -> str:
     """Format a POSIX timestamp into local ``YYYY-MM-DD HH:MM:SS`` text."""
